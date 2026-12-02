@@ -25,6 +25,11 @@ use terrain::{Lod, height, smoothstep, vegetation};
 /// Floats per terrain vertex:
 /// position (3), normal (3), cliff, heather, bracken, ambient occlusion, sun shadow.
 pub const VERTEX_FLOATS: usize = 11;
+/// Bytes per terrain vertex in the compact GPU format built by `scene_finish`:
+/// * 0..12  position, 3 x f32
+/// * 12..20 normal x, y, z and sun shadow, 4 x i16 (normalized, -1..1)
+/// * 20..24 cliff, heather, bracken, ambient occlusion, 4 x u8 (normalized, 0..1)
+pub const PACKED_VERTEX_BYTES: usize = 24;
 /// Floats per grass blade: position (3), height, facing angle, lean, colour
 /// variation, heather, ground normal x and z.
 pub const GRASS_FLOATS: usize = 10;
@@ -49,6 +54,8 @@ struct Scene {
     angles: (f32, f32),
     camera: [f32; 3],
     vertices: Vec<f32>,
+    /// `vertices` in the compact format uploaded to the GPU.
+    packed: Vec<u8>,
     indices: Vec<u32>,
     grass: Vec<f32>,
     shore: Vec<u8>,
@@ -119,6 +126,7 @@ pub extern "C" fn scene_init(cols: u32, rows: u32, angle_min: f32, angle_max: f3
         angles: (angle_min, angle_max),
         camera,
         vertices: vec![0.0; cols * rows * VERTEX_FLOATS],
+        packed: Vec::new(),
         indices: Vec::new(),
         grass: Vec::new(),
         shore: Vec::new(),
@@ -238,6 +246,8 @@ pub extern "C" fn scene_finish() {
                 .copy_from_slice(&normals[i * 3..i * 3 + 3]);
         }
 
+        s.packed = pack_vertices(&s.vertices);
+
         s.indices = Vec::with_capacity((cols - 1) * (rows - 1) * 6);
         for r in 0..rows - 1 {
             for c in 0..cols - 1 {
@@ -249,6 +259,24 @@ pub extern "C" fn scene_finish() {
             }
         }
     });
+}
+
+/// Convert full-precision vertices to the compact GPU format (see
+/// `PACKED_VERTEX_BYTES`). Little-endian, as WebGL reads it.
+fn pack_vertices(vertices: &[f32]) -> Vec<u8> {
+    let snorm = |v: f32| ((v.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes();
+    let unorm = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let mut out = Vec::with_capacity(vertices.len() / VERTEX_FLOATS * PACKED_VERTEX_BYTES);
+    for v in vertices.as_chunks::<VERTEX_FLOATS>().0 {
+        for &p in &v[0..3] {
+            out.extend_from_slice(&p.to_le_bytes());
+        }
+        for &n in &[v[3], v[4], v[5], v[10]] {
+            out.extend_from_slice(&snorm(n));
+        }
+        out.extend_from_slice(&[unorm(v[6]), unorm(v[7]), unorm(v[8]), unorm(v[9])]);
+    }
+    out
 }
 
 /// Scatter `count` grass blades on the grass close to the viewer, within the
@@ -331,6 +359,15 @@ pub extern "C" fn scene_vertices_ptr() -> *const f32 {
 pub extern "C" fn scene_vertices_len() -> u32 {
     with_scene(|s| s.vertices.len() as u32)
 }
+/// The vertices in the compact GPU format, valid after `scene_finish`.
+#[unsafe(no_mangle)]
+pub extern "C" fn scene_packed_ptr() -> *const u8 {
+    with_scene(|s| s.packed.as_ptr())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn scene_packed_len() -> u32 {
+    with_scene(|s| s.packed.len() as u32)
+}
 #[unsafe(no_mangle)]
 pub extern "C" fn scene_indices_ptr() -> *const u32 {
     with_scene(|s| s.indices.as_ptr())
@@ -402,6 +439,28 @@ mod tests {
                     .all(|v| v[9] >= 0.0 && v[10] >= 0.0)
             );
             assert!(s.camera[1] > 200.0, "camera height {}", s.camera[1]);
+
+            // The packed copy decodes back to (nearly) the same values.
+            assert_eq!(s.packed.len(), 32 * 24 * PACKED_VERTEX_BYTES);
+            for (v, p) in s
+                .vertices
+                .chunks(VERTEX_FLOATS)
+                .zip(s.packed.chunks(PACKED_VERTEX_BYTES))
+            {
+                let f = |i: usize| f32::from_le_bytes(p[i..i + 4].try_into().unwrap());
+                let sn = |i: usize| i16::from_le_bytes([p[i], p[i + 1]]) as f32 / 32767.0;
+                let un = |i: usize| p[i] as f32 / 255.0;
+                assert_eq!([f(0), f(4), f(8)], [v[0], v[1], v[2]]);
+                for (got, want) in [sn(12), sn(14), sn(16), sn(18)]
+                    .iter()
+                    .zip([v[3], v[4], v[5], v[10]])
+                {
+                    assert!((got - want).abs() < 1e-4, "{got} vs {want}");
+                }
+                for (got, want) in [un(20), un(21), un(22), un(23)].iter().zip(&v[6..10]) {
+                    assert!((got - want).abs() < 0.003, "{got} vs {want}");
+                }
+            }
         });
     }
 }

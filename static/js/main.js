@@ -2,7 +2,10 @@
 // renders the scene every frame behind the site's pages.
 
 import * as S from './shaders.js';
-import { createProgram, setUniforms, perspective, lookDir, multiply, invert } from './gl.js';
+import {
+  startProgram, programsReady, finishProgram, setUniforms, createTexture, createFramebuffer,
+  perspective, lookDir, multiply, invert,
+} from './gl.js';
 import { initPages, onPanelChange, navigate, currentPage } from './pages.js';
 import { initRadialMenu } from './radial.js';
 import { initAmbience } from './audio.js';
@@ -23,6 +26,8 @@ const WEATHER = (() => {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1;
 })();
 const MIST = params.has('mist') ? Number(params.get('mist')) : 0.75;
+// ?quality=low | medium | high overrides the setting picked for the GPU.
+const QUALITY_PARAM = params.get('quality');
 // ?fps=<n> sets the frame-rate cap (default 30). The camera moves so slowly
 // that higher rates look the same and only cost GPU time and battery.
 const TARGET_FPS = params.has('fps') ? Math.max(1, Number(params.get('fps'))) : 30;
@@ -58,13 +63,26 @@ const MENU_ITEMS = [
   { id: '', label: 'Home' },
 ];
 
+
 // --- Detail ------------------------------------------------------------------
 const GRID_COLS = 380; // across the wedge
 const GRID_ROWS = 640; // from the viewer's feet to the horizon
-const GRASS_BLADES = 120_000;
 const SHORE_RES = 512;
 const NEAR = 0.25;
 const FAR = 30_000;
+const PACKED_VERTEX_BYTES = 24; // see PACKED_VERTEX_BYTES in scene/src/lib.rs
+
+// --- Quality -----------------------------------------------------------------
+// Picked from the GPU (see detectGpu), or set with ?quality=.
+//   msaa:      antialiasing samples for the scene
+//   mistScale: resolution of the mist pass, relative to the scene
+//   mistSteps: samples along each view ray through the mist
+//   grass:     number of grass blades
+const QUALITY = {
+  high: { msaa: 4, mistScale: 0.5, mistSteps: 16, grass: 120_000 },
+  medium: { msaa: 4, mistScale: 0.5, mistSteps: 12, grass: 80_000 },
+  low: { msaa: 0, mistScale: 0.25, mistSteps: 8, grass: 40_000 },
+};
 
 const canvas = document.getElementById('scene');
 const fade = document.getElementById('fade');
@@ -79,24 +97,123 @@ function fail(message) {
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-async function loadWasm(url) {
+// --- GPU ---------------------------------------------------------------------
+
+/**
+ * Create the WebGL2 context. Asks for the faster GPU on machines with two
+ * (laptops with integrated + discrete graphics). First tries to refuse
+ * software rendering, so it can be detected and the quality turned right down.
+ */
+function createContext() {
+  // No antialiasing or depth on the canvas itself: the scene is drawn to its
+  // own (multisampled) targets, and only the final image goes to the canvas.
+  const attrs = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' };
+  const gl = canvas.getContext('webgl2', { ...attrs, failIfMajorPerformanceCaveat: true });
+  if (gl) return { gl, software: false };
+  return { gl: canvas.getContext('webgl2', attrs), software: true };
+}
+
+/**
+ * Identify the GPU and pick a quality level for it:
+ *  - low: software rendering (no usable GPU, or one the browser blocks)
+ *  - medium: integrated and mobile GPUs
+ *  - high: everything else (discrete GPUs, Apple M-series via ANGLE)
+ */
+function detectGpu(gl, software) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown');
+  let tier = 'high';
+  if (software || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) {
+    tier = 'low';
+  } else if (
+    // Intel (except Arc), AMD APUs, phone and tablet GPUs, and Safari's
+    // generic "Apple GPU" (which is all it reports, iPhones included).
+    /intel(?!.*\barc\b)|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics|mali|adreno|powervr|videocore|vivante|apple gpu/i.test(renderer) ||
+    window.matchMedia('(pointer: coarse)').matches
+  ) {
+    tier = 'medium';
+  }
+  if (QUALITY_PARAM in QUALITY) tier = QUALITY_PARAM;
+  return { renderer, software, tier };
+}
+
+/** Whether the GPU can render to half-float textures (for HDR). */
+function supportsFloatTargets(gl) {
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
+  const tex = createTexture(gl, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, 4, 4);
+  const fb = createFramebuffer(gl, { [gl.COLOR_ATTACHMENT0]: tex });
+  gl.deleteFramebuffer(fb);
+  gl.deleteTexture(tex);
+  return fb !== null;
+}
+
+/**
+ * The offscreen targets, recreated whenever the render size changes:
+ *  - scene:   what the scene is drawn into (multisampled when msaa > 0)
+ *  - resolve: single-sample colour and depth textures the later passes read
+ *  - mist:    the low-resolution mist pass
+ */
+function createTargets(gl, { hdr, msaa, mistScale }) {
+  const [colorFormat, format, type] = hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+  const supported = gl.getInternalformatParameter(gl.RENDERBUFFER, colorFormat, gl.SAMPLES) ?? [];
+  let samples = Math.min(msaa, supported[0] ?? 0, gl.getParameter(gl.MAX_SAMPLES));
+  let owned = [];
+  const t = { w: 0, h: 0, mistW: 0, mistH: 0, samples };
+
+  const own = (obj, del) => { owned.push(() => del.call(gl, obj)); return obj; };
+  const renderbuffer = (fmt, w, h) => {
+    const rb = own(gl.createRenderbuffer(), gl.deleteRenderbuffer);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, fmt, w, h);
+    return rb;
+  };
+
+  t.resize = (w, h) => {
+    if (w === t.w && h === t.h) return;
+    owned.forEach((del) => del());
+    owned = [];
+    Object.assign(t, { w, h, mistW: Math.max(1, Math.ceil(w * mistScale)), mistH: Math.max(1, Math.ceil(h * mistScale)) });
+
+    t.color = own(createTexture(gl, colorFormat, format, type, w, h), gl.deleteTexture);
+    t.depth = own(createTexture(gl, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, w, h), gl.deleteTexture);
+    t.resolve = own(createFramebuffer(gl, { [gl.COLOR_ATTACHMENT0]: t.color, [gl.DEPTH_ATTACHMENT]: t.depth }), gl.deleteFramebuffer);
+    t.scene = t.resolve;
+    if (samples > 0) {
+      const fb = createFramebuffer(gl, {
+        [gl.COLOR_ATTACHMENT0]: renderbuffer(colorFormat, w, h),
+        [gl.DEPTH_ATTACHMENT]: renderbuffer(gl.DEPTH_COMPONENT24, w, h),
+      });
+      if (fb) t.scene = own(fb, gl.deleteFramebuffer);
+      else t.samples = samples = 0; // multisampling this format isn't supported after all
+    }
+    t.mistTex = own(createTexture(gl, colorFormat, format, type, t.mistW, t.mistH), gl.deleteTexture);
+    t.mist = own(createFramebuffer(gl, { [gl.COLOR_ATTACHMENT0]: t.mistTex }), gl.deleteFramebuffer);
+    if (!t.resolve || !t.mist) fail('Could not create WebGL render targets on this GPU.');
+  };
+  return t;
+}
+
+// --- Terrain generation ------------------------------------------------------
+
+/** Download and compile the wasm once; the page and every worker instantiate it. */
+async function compileWasm(url) {
   const response = await fetch(url);
   if (!response.ok) fail(`Could not load ${url} (HTTP ${response.status}). Did you run the wasm build?`);
   try {
-    return (await WebAssembly.instantiateStreaming(response, {})).instance.exports;
+    return await WebAssembly.compileStreaming(response);
   } catch {
     // Fallback for servers that send the wrong Content-Type.
-    const bytes = await (await fetch(url)).arrayBuffer();
-    return (await WebAssembly.instantiate(bytes, {})).instance.exports;
+    return WebAssembly.compile(await (await fetch(url)).arrayBuffer());
   }
 }
 
 /**
- * Build all terrain rows using a pool of Web Workers, each with its own copy
- * of the wasm module, and copy the results into `wasm`'s vertex buffer.
- * Falls back to building on the main thread if workers aren't available.
+ * Build all terrain rows using a pool of Web Workers, each with its own
+ * instance of the wasm module, and copy the results into `wasm`'s vertex
+ * buffer. Falls back to building on the main thread if workers aren't
+ * available.
  */
-async function buildRowsInWorkers(wasm, init) {
+async function buildRowsInWorkers(wasm, module, init) {
   const VERTEX_FLOATS = 11;
   const { cols, rows } = init;
   // Small even-sized chunks (shadows are computed on even rows), handed out
@@ -124,10 +241,10 @@ async function buildRowsInWorkers(wasm, init) {
   let next = 0;
   let done = 0;
   await new Promise((resolve, reject) => {
-    const give = (worker) => {
+    const give = (worker, first) => {
       if (next >= chunks.length) return;
       const [start, end] = chunks[next++];
-      worker.postMessage({ ...init, start, end });
+      worker.postMessage({ ...init, start, end, module: first ? module : undefined });
     };
     for (const worker of workers) {
       worker.onerror = (e) => reject(new Error(`terrain worker failed: ${e.message}`));
@@ -135,12 +252,41 @@ async function buildRowsInWorkers(wasm, init) {
         const offset = wasm.scene_vertices_ptr() + start * cols * VERTEX_FLOATS * 4;
         new Float32Array(wasm.memory.buffer, offset, data.length).set(data);
         if (++done === chunks.length) resolve();
-        else give(worker);
+        else give(worker, false);
       };
-      give(worker);
+      give(worker, true);
     }
   });
   workers.forEach((w) => w.terminate());
+}
+
+/**
+ * The sea: a flat polar grid at sea level covering the camera's wedge of
+ * view, with rings spaced geometrically so every triangle spans a similar
+ * depth ratio (needed for per-vertex log depth to stay accurate).
+ */
+function seaMesh(cx, cz, angleMin, angleMax, radiusMin, radiusMax) {
+  const COLS = 96;
+  const ROWS = 160;
+  const xz = new Float32Array(COLS * ROWS * 2);
+  for (let r = 0; r < ROWS; r++) {
+    const radius = radiusMin * (radiusMax / radiusMin) ** (r / (ROWS - 1));
+    for (let c = 0; c < COLS; c++) {
+      const a = angleMin + ((angleMax - angleMin) * c) / (COLS - 1);
+      xz[(r * COLS + c) * 2] = cx + radius * Math.sin(a);
+      xz[(r * COLS + c) * 2 + 1] = cz - radius * Math.cos(a);
+    }
+  }
+  const indices = new Uint16Array((COLS - 1) * (ROWS - 1) * 6);
+  let i = 0;
+  for (let r = 0; r < ROWS - 1; r++) {
+    for (let c = 0; c < COLS - 1; c++) {
+      const i0 = r * COLS + c;
+      indices.set([i0, i0 + COLS, i0 + 1, i0 + 1, i0 + COLS, i0 + COLS + 1], i);
+      i += 6;
+    }
+  }
+  return { xz, indices };
 }
 
 async function main() {
@@ -148,24 +294,46 @@ async function main() {
   initAmbience(document.getElementById('sound-toggle'), document.getElementById('volume'));
   initRadialMenu(canvas, MENU_ITEMS, navigate, currentPage);
 
-  const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'default' });
+  // Start downloading the wasm straight away, while WebGL is set up.
+  const t0 = performance.now();
+  const modulePromise = compileWasm('scene.wasm');
+
+  const { gl, software } = createContext();
   if (!gl) fail('This page needs WebGL2, which your browser does not support.');
+  const gpu = detectGpu(gl, software);
+  const quality = QUALITY[gpu.tier];
+  const hdr = supportsFloatTargets(gl);
+  console.info(`GPU: ${gpu.renderer}${gpu.software ? ' (software)' : ''} · quality: ${gpu.tier} · ${hdr ? 'HDR' : '8-bit'} targets`);
+
+  // Compile the shaders in the background while the terrain is generated.
+  const defines = { mistSteps: quality.mistSteps, hdr };
+  const sources = {
+    terrain: [S.terrainVS, S.terrainFS],
+    sea: [S.seaVS, S.seaFS],
+    grass: [S.grassVS, S.grassFS],
+    sky: [S.skyVS, S.skyFS],
+    mist: [S.fullscreenVS, S.mistFS],
+    composite: [S.fullscreenVS, S.compositeFS],
+  };
+  const pending = Object.fromEntries(
+    Object.entries(sources).map(([name, [vs, fs]]) => [name, startProgram(gl, S.withDefines(vs, defines), S.withDefines(fs, defines))]),
+  );
 
   // --- Generate the landscape in WebAssembly --------------------------------
-  const t0 = performance.now();
-  const wasm = await loadWasm('scene.wasm');
+  const module = await modulePromise;
+  const wasm = (await WebAssembly.instantiate(module, {})).exports;
   const init = { cols: GRID_COLS, rows: GRID_ROWS, angleMin: ANGLE_MIN, angleMax: ANGLE_MAX };
   wasm.scene_init(init.cols, init.rows, init.angleMin, init.angleMax);
-  await buildRowsInWorkers(wasm, init);
+  await buildRowsInWorkers(wasm, module, init);
   wasm.scene_finish();
-  const bladeCount = wasm.scene_scatter_grass(GRASS_BLADES, 1337);
+  const bladeCount = wasm.scene_scatter_grass(quality.grass, 1337);
   wasm.scene_build_shore(SHORE_RES);
   const genMs = performance.now() - t0;
 
   // Views into wasm memory. Create them only now: memory may have grown
   // during generation, which invalidates older views.
   const mem = wasm.memory.buffer;
-  const vertices = new Float32Array(mem, wasm.scene_vertices_ptr(), wasm.scene_vertices_len());
+  const vertices = new Uint8Array(mem, wasm.scene_packed_ptr(), wasm.scene_packed_len());
   const indices = new Uint32Array(mem, wasm.scene_indices_ptr(), wasm.scene_indices_len());
   const grass = new Float32Array(mem, wasm.scene_grass_ptr(), wasm.scene_grass_len());
   const shore = new Uint8Array(mem, wasm.scene_shore_ptr(), SHORE_RES * SHORE_RES);
@@ -174,12 +342,15 @@ async function main() {
   const shoreBounds = [0, 1, 2].map((i) => wasm.scene_shore_bound(i));
 
   // --- Upload to the GPU ----------------------------------------------------
-  const programs = {
-    terrain: createProgram(gl, S.terrainVS, S.terrainFS),
-    sea: createProgram(gl, S.seaVS, S.seaFS),
-    grass: createProgram(gl, S.grassVS, S.grassFS),
-    sky: createProgram(gl, S.skyVS, S.skyFS),
+  await programsReady(gl, Object.values(pending));
+  const programs = Object.fromEntries(Object.entries(pending).map(([name, p]) => [name, finishProgram(gl, p)]));
+  const samplers = (name, units) => {
+    gl.useProgram(programs[name].program);
+    for (const [uniform, unit] of Object.entries(units)) gl.uniform1i(programs[name].locations[uniform], unit);
   };
+  samplers('sea', { uShore: 0 });
+  samplers('mist', { tDepth: 0 });
+  samplers('composite', { tColor: 0, tDepth: 1, tMist: 2 });
 
   const buffer = (target, data) => {
     const b = gl.createBuffer();
@@ -187,41 +358,42 @@ async function main() {
     gl.bufferData(target, data, gl.STATIC_DRAW);
     return b;
   };
-  const attrib = (loc, size, stride, offset, divisor = 0) => {
+  // Stride and offset in bytes.
+  const attrib = (loc, size, stride, offset, { type = gl.FLOAT, normalized = false, divisor = 0 } = {}) => {
     gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
+    gl.vertexAttribPointer(loc, size, type, normalized, stride, offset);
     gl.vertexAttribDivisor(loc, divisor);
   };
 
-  // Terrain: 11 floats per vertex (see scene/src/lib.rs).
+  // Terrain: packed vertices (see PACKED_VERTEX_BYTES in scene/src/lib.rs).
   const terrainVao = gl.createVertexArray();
   gl.bindVertexArray(terrainVao);
   buffer(gl.ARRAY_BUFFER, vertices);
-  attrib(0, 3, 11, 0);
-  attrib(1, 3, 11, 3);
-  attrib(2, 4, 11, 6);
-  attrib(3, 1, 11, 10);
+  attrib(0, 3, PACKED_VERTEX_BYTES, 0); // position
+  attrib(1, 4, PACKED_VERTEX_BYTES, 12, { type: gl.SHORT, normalized: true }); // normal, shadow
+  attrib(2, 4, PACKED_VERTEX_BYTES, 20, { type: gl.UNSIGNED_BYTE, normalized: true }); // materials, AO
   buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
 
-  // Sea: one huge quad at sea level.
+  // Sea: a flat mesh at sea level.
+  const sea = seaMesh(camera[0], camera[2], ANGLE_MIN, ANGLE_MAX, 1, FAR * 0.9);
   const seaVao = gl.createVertexArray();
   gl.bindVertexArray(seaVao);
-  const R = FAR * 0.9;
-  buffer(gl.ARRAY_BUFFER, new Float32Array([-R, -R, R, -R, -R, R, R, R]));
-  attrib(0, 2, 2, 0);
+  buffer(gl.ARRAY_BUFFER, sea.xz);
+  attrib(0, 2, 8, 0);
+  buffer(gl.ELEMENT_ARRAY_BUFFER, sea.indices);
 
-  // Grass: one blade shape, drawn once per instance.
+  // Grass: one blade shape, drawn once per instance (10 floats each).
   const grassVao = gl.createVertexArray();
   gl.bindVertexArray(grassVao);
   buffer(gl.ARRAY_BUFFER, new Float32Array([-1, 0, 1, 0, -1, 0.35, 1, 0.35, -1, 0.7, 1, 0.7, 0, 1]));
-  attrib(0, 2, 2, 0);
+  attrib(0, 2, 8, 0);
   buffer(gl.ARRAY_BUFFER, grass);
-  attrib(1, 3, 10, 0, 1);
-  attrib(2, 4, 10, 3, 1);
-  attrib(3, 1, 10, 7, 1);
-  attrib(4, 2, 10, 8, 1);
+  attrib(1, 3, 40, 0, { divisor: 1 });
+  attrib(2, 4, 40, 12, { divisor: 1 });
+  attrib(3, 1, 40, 28, { divisor: 1 });
+  attrib(4, 2, 40, 32, { divisor: 1 });
 
-  const skyVao = gl.createVertexArray();
+  const emptyVao = gl.createVertexArray(); // fullscreen passes make their own vertices
   gl.bindVertexArray(null);
 
   const shoreTex = gl.createTexture();
@@ -233,7 +405,10 @@ async function main() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  console.info(`scene generated in ${genMs.toFixed(0)} ms: ${vertices.length / 11} vertices, ${indices.length / 3} triangles, ${bladeCount} grass blades`);
+  const targets = createTargets(gl, { hdr, msaa: quality.msaa, mistScale: quality.mistScale });
+
+  const vertexCount = vertices.length / PACKED_VERTEX_BYTES;
+  console.info(`scene generated in ${genMs.toFixed(0)} ms: ${vertexCount} vertices, ${indices.length / 3} triangles, ${bladeCount} grass blades`);
 
   // --- Render loop ----------------------------------------------------------
   const logFar = 1 / Math.log2(1 + FAR);
@@ -269,8 +444,8 @@ async function main() {
   function frame(now) {
     requestAnimationFrame(frame);
 
-    const w = Math.round(canvas.clientWidth * scale);
-    const h = Math.round(canvas.clientHeight * scale);
+    const w = Math.max(1, Math.round(canvas.clientWidth * scale));
+    const h = Math.max(1, Math.round(canvas.clientHeight * scale));
     const resized = canvas.width !== w || canvas.height !== h;
 
     // Skip this display refresh if it's too soon for the next frame (a small
@@ -289,6 +464,7 @@ async function main() {
       canvas.width = w;
       canvas.height = h;
     }
+    targets.resize(w, h);
 
     // Reduced motion freezes the scene at a fixed moment.
     const time = FIXED_TIME ?? (still ? 20 : (now - start) / 1000);
@@ -306,24 +482,17 @@ async function main() {
       uViewProj: viewProj,
       uInvViewProj: invert(viewProj),
       uCam: eye,
+      uFwd: dir,
       uSun: sun,
       uTime: time,
       uLogFar: logFar,
       uRes: [w, h],
+      uMistRes: [targets.mistW, targets.mistH],
       uExposure: 0.85 + 0.2 * WEATHER, // overcast light is dimmer
       uOvercast: WEATHER,
       uMist: MIST,
       uShoreBounds: shoreBounds,
     };
-
-    gl.viewport(0, 0, w, h);
-    gl.clearColor(0, 0, 0, 1);
-    gl.clearDepth(1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.disable(gl.CULL_FACE);
-
     const draw = (name, vao, fn) => {
       const p = programs[name];
       gl.useProgram(p.program);
@@ -331,16 +500,54 @@ async function main() {
       gl.bindVertexArray(vao);
       fn(p);
     };
-
-    draw('terrain', terrainVao, () => gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0));
-    draw('grass', grassVao, () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, bladeCount));
-    draw('sea', seaVao, (p) => {
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, shoreTex);
-      gl.uniform1i(p.locations.uShore, 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const bindTextures = (...textures) => textures.forEach((tex, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
     });
-    draw('sky', skyVao, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+
+    // 1. The scene, in linear light, with fog but no mist. Nearest first, so
+    //    the depth test skips shading whatever ends up hidden.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clearDepth(1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.CULL_FACE);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    draw('grass', grassVao, () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, bladeCount));
+    draw('terrain', terrainVao, () => gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0));
+    draw('sea', seaVao, () => {
+      bindTextures(shoreTex);
+      gl.drawElements(gl.TRIANGLES, sea.indices.length, gl.UNSIGNED_SHORT, 0);
+    });
+    draw('sky', emptyVao, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+
+    // Multisampled: resolve to the textures the next passes read.
+    if (targets.scene !== targets.resolve) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, targets.scene);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, targets.resolve);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    }
+    gl.disable(gl.DEPTH_TEST);
+
+    // 2. The mist, at reduced resolution.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.mist);
+    gl.viewport(0, 0, targets.mistW, targets.mistH);
+    draw('mist', emptyVao, () => {
+      bindTextures(targets.depth);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+
+    // 3. Scene + mist, graded, onto the canvas.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    draw('composite', emptyVao, () => {
+      bindTextures(targets.color, targets.depth, targets.mistTex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
     gl.bindVertexArray(null);
 
     frames++;
@@ -352,7 +559,9 @@ async function main() {
       else if (fps < target * 0.8 && scale > 0.5) scale = Math.max(0.5, scale * 0.85);
       else if (fps > target * 0.95 && scale < cap) scale = Math.min(cap, scale * 1.06);
       if (DEBUG) {
-        stats.textContent = `${fps.toFixed(0)} fps · ${w}×${h} (×${scale.toFixed(2)}) · generated in ${genMs.toFixed(0)} ms`;
+        stats.textContent = `${fps.toFixed(0)} fps · ${w}×${h} (×${scale.toFixed(2)}) · generated in ${genMs.toFixed(0)} ms`
+          + ` · ${gpu.tier} (msaa ${targets.samples}, mist ${targets.mistW}×${targets.mistH}×${quality.mistSteps}, ${hdr ? 'HDR' : '8-bit'})`
+          + ` · ${gpu.renderer}`;
       }
       frames = 0;
       fpsTime = now;

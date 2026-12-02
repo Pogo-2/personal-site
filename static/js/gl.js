@@ -1,25 +1,49 @@
 // Small WebGL2 and matrix helpers.
 
-export function createProgram(gl, vsSource, fsSource) {
-  const compile = (type, source) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(shader);
-      const numbered = source.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
-      console.error(numbered);
-      throw new Error(`Shader compile failed:\n${log}`);
-    }
-    return shader;
+/**
+ * Start compiling and linking a program without waiting for the result.
+ * Browsers compile in the background, so the page can keep working (e.g.
+ * generating terrain) until finishProgram() is called.
+ */
+export function startProgram(gl, vsSource, fsSource) {
+  const shader = (type, source) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    return s;
   };
   const program = gl.createProgram();
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSource));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fsSource));
+  const shaders = [[shader(gl.VERTEX_SHADER, vsSource), vsSource], [shader(gl.FRAGMENT_SHADER, fsSource), fsSource]];
+  for (const [s] of shaders) gl.attachShader(program, s);
   gl.linkProgram(program);
+  return { program, shaders };
+}
+
+/**
+ * Resolve once all the programs have finished compiling. Without the
+ * KHR_parallel_shader_compile extension there's no way to ask, so it resolves
+ * at once (and finishProgram waits instead).
+ */
+export async function programsReady(gl, programs) {
+  const ext = gl.getExtension('KHR_parallel_shader_compile');
+  if (!ext) return;
+  while (!programs.every((p) => gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) {
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+}
+
+/** Check a started program compiled, and look up its uniforms. */
+export function finishProgram(gl, { program, shaders }) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    for (const [s, source] of shaders) {
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error(source.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n'));
+        throw new Error(`Shader compile failed:\n${gl.getShaderInfoLog(s)}`);
+      }
+    }
     throw new Error(`Program link failed:\n${gl.getProgramInfoLog(program)}`);
   }
+  for (const [s] of shaders) gl.deleteShader(s);
 
   // Look up every active uniform once.
   const locations = {};
@@ -29,6 +53,37 @@ export function createProgram(gl, vsSource, fsSource) {
     locations[info.name] = gl.getUniformLocation(program, info.name);
   }
   return { program, locations };
+}
+
+export function createProgram(gl, vsSource, fsSource) {
+  return finishProgram(gl, startProgram(gl, vsSource, fsSource));
+}
+
+// --- Render targets ----------------------------------------------------------
+
+/** A 2D texture with nearest filtering, for reading back exact texels. */
+export function createTexture(gl, internalFormat, format, type, w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/** A framebuffer with the given attachments ({ [attachment]: texture | renderbuffer }). */
+export function createFramebuffer(gl, attachments) {
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  for (const [point, target] of Object.entries(attachments)) {
+    if (target instanceof WebGLRenderbuffer) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, Number(point), gl.RENDERBUFFER, target);
+    else gl.framebufferTexture2D(gl.FRAMEBUFFER, Number(point), gl.TEXTURE_2D, target, 0);
+  }
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return ok ? fb : null;
 }
 
 /** Set uniforms by name. Numbers become floats; arrays pick vec/mat by length. */

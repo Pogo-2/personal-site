@@ -141,8 +141,14 @@ float cliffMist(vec3 p) {
 
 float mistDensity(vec3 p) { return valleyFog(p) + cliffMist(p); }
 
-vec3 atmosphere(vec3 col, vec3 ro, vec3 rd, float t) {
+// The mist along a view ray up to distance t: rgb is the light it scatters
+// toward the viewer, a is how much of what lies behind still shows through.
+// Expensive, so it runs in its own low-resolution pass (mistFS), not per
+// surface.
+vec4 mist(vec3 ro, vec3 rd, float t) {
   float sd = max(dot(rd, uSun), 0.0);
+  float trans = 1.0;
+  vec3 scattered = vec3(0.0);
 
   // Only march the part of the ray inside the mist layers.
   float ta = 0.0, tb = t;
@@ -154,14 +160,12 @@ vec3 atmosphere(vec3 col, vec3 ro, vec3 rd, float t) {
   tb = min(tb, ta + 2600.0);
 
   if (tb > ta && uMist > 0.0) {
-    const int STEPS = 16;
+    const int STEPS = MIST_STEPS;
     float dt = (tb - ta) / float(STEPS);
     // A small per-pixel offset, changing every frame, breaks up the banding
     // between sample slices. In motion it reads as faint film grain.
     vec2 fc = gl_FragCoord.xy + vec2(5.588238, 3.11) * floor(fract(uTime * 0.37) * 64.0);
     float jitter = 0.5 + 0.35 * (fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715)))) - 0.5);
-    float trans = 1.0;
-    vec3 scattered = vec3(0.0);
     vec3 shadowCol = mix(vec3(0.36, 0.44, 0.54), vec3(0.46, 0.50, 0.56), uOvercast); // mist in its own shade
     vec3 litCol = vec3(0.90, 0.88, 0.84) + vec3(0.9, 0.6, 0.3) * pow(sd, 8.0) * 0.35 * SUNNY;
     litCol = mix(litCol, vec3(0.80, 0.82, 0.85), uOvercast);
@@ -181,14 +185,21 @@ vec3 atmosphere(vec3 col, vec3 ro, vec3 rd, float t) {
       trans *= 1.0 - a;
       if (trans < 0.02) break;
     }
-    col = col * trans + scattered;
   }
+  return vec4(scattered, trans);
+}
 
+vec3 fogColor(vec3 rd) {
+  float sd = max(dot(rd, uSun), 0.0);
   vec3 fogCol = mix(vec3(0.42, 0.54, 0.68), vec3(0.95, 0.78, 0.58), pow(sd, 10.0) * 0.6);
-  fogCol = mix(fogCol, vec3(0.50, 0.54, 0.59), uOvercast);
-  // Thin haze everywhere, then denser fog that only begins ~1.4 km out and
-  // builds with distance (hugging the ground and sea, thinning with height),
-  // so far cliffs and hills fade away while the near ones stay crisp.
+  return mix(fogCol, vec3(0.50, 0.54, 0.59), uOvercast);
+}
+
+// How much of the view along a ray is fogged out (0 = clear, 1 = all fog).
+// Thin haze everywhere, then denser fog that only begins ~1.4 km out and
+// builds with distance (hugging the ground and sea, thinning with height),
+// so far cliffs and hills fade away while the near ones stay crisp.
+float fogAmount(vec3 ro, vec3 rd, float t) {
   float od = heightFog(ro, rd, t);
   float beyond = t - FAR_FOG_START;
   if (beyond > 0.0) {
@@ -196,8 +207,31 @@ vec3 atmosphere(vec3 col, vec3 ro, vec3 rd, float t) {
     float ry = abs(rd.y) < 1e-4 ? 1e-4 : rd.y;
     od += (FAR_FOG_A / FAR_FOG_B) * exp(-start.y * FAR_FOG_B) * (1.0 - exp(-beyond * ry * FAR_FOG_B)) / ry;
   }
-  col = mix(col, fogCol, 1.0 - exp(-od));
-  return col;
+  return 1.0 - exp(-od);
+}
+
+// Fog over a surface t metres along the ray. The mist is added later, in
+// mistFS and compositeFS.
+vec3 haze(vec3 col, vec3 ro, vec3 rd, float t) {
+  return mix(col, fogColor(rd), fogAmount(ro, rd, t));
+}
+
+// The scene is rendered in linear light to an offscreen target, then graded
+// in compositeFS. Float targets hold it as is; on GPUs without them it's
+// squeezed into 0..1 for an 8-bit target.
+vec4 encode(vec3 col) {
+#if HDR
+  return vec4(col, 1.0);
+#else
+  return vec4(col / (1.0 + col), 1.0);
+#endif
+}
+vec3 decode(vec3 c) {
+#if HDR
+  return c;
+#else
+  return c / max(1.0 - c, 1e-3);
+#endif
 }
 
 vec3 aces(vec3 x) {
@@ -215,18 +249,31 @@ vec4 finalize(vec3 col) {
   col += (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
   return vec4(col, 1.0);
 }
-
-// Logarithmic depth: keeps precision from 0.25 m to 30 km.
-void writeDepth(float w) { gl_FragDepth = log2(1.0 + w) * uLogFar; }
 `;
+
+// Logarithmic depth, keeping precision from centimetres to 30 km. It's set
+// per vertex, not per fragment: writing gl_FragDepth would switch off the
+// GPU's early depth test, so every hidden fragment would be fully shaded.
+// The meshes are fine enough that interpolating it across triangles is exact
+// to well under a centimetre where surfaces meet.
+const LOG_DEPTH = /* glsl */ `
+vec4 logDepth(vec4 p) {
+  p.z = (log2(max(1e-6, 1.0 + p.w)) * uLogFar * 2.0 - 1.0) * p.w;
+  return p;
+}
+`;
+
+// Compile-time options (quality settings), filled in by withDefines().
+const OPTIONS = '#define MIST_STEPS 16\n#define HDR 1\n';
 
 const VS_HEADER = `#version 300 es
-precision highp float;
+${OPTIONS}precision highp float;
 ${UNIFORMS}
 ${NOISE}
+${LOG_DEPTH}
 `;
 const FS_HEADER = `#version 300 es
-precision highp float;
+${OPTIONS}precision highp float;
 ${UNIFORMS}
 ${NOISE}
 ${ATMOSPHERE}
@@ -237,18 +284,15 @@ out vec4 outColor;
 
 export const terrainVS = VS_HEADER + /* glsl */ `
 layout(location = 0) in vec3 aPos;
-layout(location = 1) in vec3 aNormal;
-layout(location = 2) in vec4 aMat;     // cliff, heather, bracken, ambient occlusion
-layout(location = 3) in float aShadow;
+layout(location = 1) in vec4 aNormalShadow; // normal xyz, sun shadow
+layout(location = 2) in vec4 aMat;           // cliff, heather, bracken, ambient occlusion
 out vec3 vPos;
 out vec3 vNormal;
 out vec4 vMat;
 out float vShadow;
-out float vW;
 void main() {
-  vPos = aPos; vNormal = aNormal; vMat = aMat; vShadow = aShadow;
-  gl_Position = uViewProj * vec4(aPos, 1.0);
-  vW = gl_Position.w;
+  vPos = aPos; vNormal = aNormalShadow.xyz; vMat = aMat; vShadow = aNormalShadow.w;
+  gl_Position = logDepth(uViewProj * vec4(aPos, 1.0));
 }`;
 
 export const terrainFS = FS_HEADER + /* glsl */ `
@@ -256,7 +300,6 @@ in vec3 vPos;
 in vec3 vNormal;
 in vec4 vMat;
 in float vShadow;
-in float vW;
 
 float detailH(vec2 q) { return vnoise(q * 1.3) * 0.25 + vnoise(q * 4.1) * 0.08; }
 // Rock relief in face coordinates (u along the cliff, v up): the vertical
@@ -267,7 +310,6 @@ float crag(float u, float v) {
 }
 
 void main() {
-  writeDepth(vW);
   vec3 toP = vPos - uCam;
   float dist = length(toP);
   vec3 V = toP / dist;
@@ -382,8 +424,7 @@ void main() {
   float sprayAcross = (vPos.x - FALL_X) / 32.0;
   col = mix(col, SKY_LIGHT * 1.05, exp(-sprayAcross * sprayAcross) * (1.0 - smoothstep(0.0, 45.0, vPos.y)) * 0.45);
 
-  col = atmosphere(col, uCam, V, dist);
-  outColor = finalize(col);
+  outColor = encode(haze(col, uCam, V, dist));
 }`;
 
 // -------------------------------------------------------------------- sea ---
@@ -391,16 +432,13 @@ void main() {
 export const seaVS = VS_HEADER + /* glsl */ `
 layout(location = 0) in vec2 aXZ;
 out vec3 vPos;
-out float vW;
 void main() {
   vPos = vec3(aXZ.x, 0.0, aXZ.y);
-  gl_Position = uViewProj * vec4(vPos, 1.0);
-  vW = gl_Position.w;
+  gl_Position = logDepth(uViewProj * vec4(vPos, 1.0));
 }`;
 
 export const seaFS = FS_HEADER + /* glsl */ `
 in vec3 vPos;
-in float vW;
 uniform sampler2D uShore;
 uniform vec3 uShoreBounds; // min x, min z, size
 
@@ -412,7 +450,6 @@ float waves(vec2 p) {
 }
 
 void main() {
-  writeDepth(vW);
   vec3 toP = vPos - uCam;
   float dist = length(toP);
   vec3 V = toP / dist;
@@ -452,8 +489,7 @@ void main() {
               * smoothstep(0.35, 0.6, vnoise(vPos.xz * 0.08 + uTime * 0.1));
   col = mix(col, vec3(0.85, 0.90, 0.92) * mix(1.0, 0.85, uOvercast), clamp(foam * 0.9 + lines * 0.6, 0.0, 1.0));
 
-  col = atmosphere(col, uCam, V, dist);
-  outColor = finalize(col);
+  outColor = encode(haze(col, uCam, V, dist));
 }`;
 
 // ------------------------------------------------------------------ grass ---
@@ -470,7 +506,6 @@ out vec3 vGround;
 out float vT;
 out float vVar;
 out float vHeather;
-out float vW;
 void main() {
   float d = length(aRoot.xz - uCam.xz);
   float h = aParams.x * (1.0 - smoothstep(16.0, 42.0, d));
@@ -496,8 +531,7 @@ void main() {
   vT = t;
   vVar = aParams.w;
   vHeather = aHeather;
-  gl_Position = uViewProj * vec4(p, 1.0);
-  vW = gl_Position.w;
+  gl_Position = logDepth(uViewProj * vec4(p, 1.0));
 }`;
 
 export const grassFS = FS_HEADER + /* glsl */ `
@@ -507,9 +541,7 @@ in vec3 vGround;
 in float vT;
 in float vVar;
 in float vHeather;
-in float vW;
 void main() {
-  writeDepth(vW);
   vec3 toP = vPos - uCam;
   float dist = length(toP);
   vec3 V = toP / dist;
@@ -529,13 +561,13 @@ void main() {
   float trans = pow(max(dot(V, uSun), 0.0), 3.0);
   col += albedo * vec3(0.8, 1.0, 0.3) * trans * 0.9 * vT * SUNNY;
 
-  col = atmosphere(col, uCam, V, dist);
-  outColor = finalize(col);
+  outColor = encode(haze(col, uCam, V, dist));
 }`;
 
 // -------------------------------------------------------------------- sky ---
 
-export const skyVS = `#version 300 es
+// One triangle covering the screen. Used by the sky and the post passes.
+export const fullscreenVS = `#version 300 es
 precision highp float;
 out vec2 vNdc;
 void main() {
@@ -543,14 +575,86 @@ void main() {
   vNdc = p;
   gl_Position = vec4(p, 1.0, 1.0); // depth 1.0: only drawn where nothing else is
 }`;
+export const skyVS = fullscreenVS;
 
-export const skyFS = FS_HEADER + /* glsl */ `
+// How far the sky counts as (metres), for fog and mist.
+const SKY_DIST = /* glsl */ `const float SKY_DIST = 30000.0;`;
+
+export const skyFS = FS_HEADER + SKY_DIST + /* glsl */ `
 in vec2 vNdc;
 uniform mat4 uInvViewProj;
 void main() {
   vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
   vec3 rd = normalize(w.xyz / w.w - uCam);
   vec3 col = addClouds(skyColor(rd), rd);
-  col = atmosphere(col, uCam, rd, 30000.0);
-  outColor = finalize(col);
+  outColor = encode(haze(col, uCam, rd, SKY_DIST));
 }`;
+
+// ------------------------------------------------------------------- mist ---
+// Ray-marches the mist at reduced resolution, reading the distance to the
+// scene from the depth buffer.
+//
+// Each surface was already fogged: C = col * (1 - f) + fog * f. The full
+// result with mist (scattered light s, transmittance m) would be
+//   mix(col * m + s, fog, f)  =  C * m + (s * (1 - f) + fog * f * (1 - m))
+// so this pass outputs rgb = the bracketed term and a = m, and compositeFS
+// applies them as C * a + rgb. No need to know col.
+
+export const mistFS = FS_HEADER + SKY_DIST + /* glsl */ `
+in vec2 vNdc;
+uniform mat4 uInvViewProj;
+uniform vec3 uFwd;       // camera forward
+uniform sampler2D tDepth; // the scene's log depth (nearest filtering)
+
+void main() {
+  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 rd = normalize(w.xyz / w.w - uCam);
+  float d = texture(tDepth, vNdc * 0.5 + 0.5).r;
+  // Undo logDepth: d = log2(1 + view depth) * uLogFar.
+  float t = d >= 1.0 ? SKY_DIST : (exp2(d / uLogFar) - 1.0) / max(dot(rd, uFwd), 1e-3);
+  vec4 m = mist(uCam, rd, t);
+  float f = fogAmount(uCam, rd, t);
+  outColor = vec4(m.rgb * (1.0 - f) + fogColor(rd) * f * (1.0 - m.a), m.a);
+}`;
+
+// -------------------------------------------------------------- composite ---
+// Full resolution: adds the low-resolution mist to the scene, then grades it
+// (finalize) onto the canvas. The mist is upsampled using depth, so a texel
+// of mist from the far sky doesn't bleed over a near cliff edge.
+
+export const compositeFS = FS_HEADER + /* glsl */ `
+uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform sampler2D tMist;
+uniform vec2 uMistRes;
+
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec3 col = decode(texelFetch(tColor, px, 0).rgb);
+  float d0 = texelFetch(tDepth, px, 0).r;
+
+  // The 2x2 mist texels around this pixel, weighted bilinearly and by how
+  // close the depth each one was computed at is to this pixel's depth.
+  vec2 lp = gl_FragCoord.xy * uMistRes / uRes - 0.5;
+  vec2 base = floor(lp), fr = lp - base;
+  ivec2 hi = ivec2(uMistRes) - 1;
+  vec4 sum = vec4(0.0);
+  float wsum = 0.0;
+  for (int j = 0; j < 2; j++) {
+    for (int i = 0; i < 2; i++) {
+      ivec2 q = clamp(ivec2(base) + ivec2(i, j), ivec2(0), hi);
+      float dq = texture(tDepth, (vec2(q) + 0.5) / uMistRes).r; // what mistFS read
+      vec2 b = mix(1.0 - fr, fr, vec2(i, j));
+      float w = b.x * b.y * (exp(-abs(dq - d0) * 400.0) + 1e-4);
+      sum += texelFetch(tMist, q, 0) * w;
+      wsum += w;
+    }
+  }
+  vec4 m = sum / wsum;
+  outColor = finalize(col * m.a + m.rgb);
+}`;
+
+/** Fill in the compile-time options (see OPTIONS) in a shader's source. */
+export function withDefines(source, { mistSteps = 16, hdr = true } = {}) {
+  return source.replace(OPTIONS, `#define MIST_STEPS ${Math.max(1, Math.round(mistSteps))}\n#define HDR ${hdr ? 1 : 0}\n`);
+}

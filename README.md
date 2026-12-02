@@ -346,7 +346,8 @@ the generated buffers straight out of wasm memory.
 
 | Option        | Example         | Effect                                            |
 |---------------|-----------------|---------------------------------------------------|
-| `?debug`      | `/?debug`       | Shows fps, render size and generation time.       |
+| `?debug`      | `/?debug`       | Shows fps, render size, generation time and GPU.  |
+| `?quality=`   | `/?quality=low` | `low`, `medium` or `high` (default: from the GPU). |
 | `?t=<sec>`    | `/?t=20`        | Freezes time (pan, clouds, mist, wind).           |
 | `?yaw=<rad>`  | `/?yaw=0.5`     | Centre of the pan (positive turns right).         |
 | `?mist=<0-2>` | `/?mist=0`      | Scales the drifting mist (default 0.75).          |
@@ -356,6 +357,20 @@ the generated buffers straight out of wasm memory.
 
 Render resolution adapts automatically to keep the frame rate smooth on
 slower GPUs.
+
+**Rendering and GPUs.** The page asks for the high-performance GPU on machines
+with two. It reads the GPU's name to pick a quality level: `high` for discrete
+GPUs and Apple M-series, `medium` for integrated and mobile GPUs, and `low` for
+software rendering. The level sets antialiasing, mist detail and grass count;
+`?debug` shows which was chosen. Each frame takes three passes:
+
+1. The scene (grass, terrain, sea, sky) is drawn to an offscreen HDR target,
+   nearest first, with fog but no mist. Log depth is set per vertex, so the
+   GPU's early depth test skips shading hidden fragments.
+2. The volumetric mist is ray-marched once per pixel, at half resolution
+   (quarter on `low`), using the scene's depth.
+3. A full-resolution pass blends the mist back in (depth-aware, so it doesn't
+   bleed across cliff edges) and applies the colour grading.
 
 **Changing the landscape:** the shape is all in `height()` in
 `scene/src/terrain.rs`, one commented section per feature. After editing, these

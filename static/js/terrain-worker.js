@@ -1,18 +1,18 @@
-// Builds rows of terrain in a background thread with its own copy of the
+// Builds rows of terrain in a background thread with its own instance of the
 // wasm module, and sends the finished vertex data back to the page.
 //
-// Messages in:  { cols, rows, angleMin, angleMax, start, end }
+// Messages in:  { module?, cols, rows, angleMin, angleMax, start, end }
+//               (`module` is the compiled WebAssembly.Module, sent with the
+//               first message only, so the wasm is fetched and compiled once
+//               by the page rather than once per worker)
 // Messages out: { start, end, data: Float32Array }  (the rows' vertex floats)
 
 const VERTEX_FLOATS = 11;
 let wasm = null;
 let key = null;
 
-self.onmessage = async ({ data: { cols, rows, angleMin, angleMax, start, end } }) => {
-  if (!wasm) {
-    const response = await fetch('../scene.wasm');
-    wasm = (await WebAssembly.instantiateStreaming(response, {})).instance.exports;
-  }
+self.onmessage = async ({ data: { module, cols, rows, angleMin, angleMax, start, end } }) => {
+  if (!wasm) wasm = (await WebAssembly.instantiate(module, {})).exports;
   const k = `${cols}/${rows}/${angleMin}/${angleMax}`;
   if (key !== k) {
     wasm.scene_init(cols, rows, angleMin, angleMax);
