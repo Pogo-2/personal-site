@@ -3,6 +3,8 @@
 
 region       = "us-east-1"
 github_owner = "Pogo-2"
+# Numeric GitHub owner ID, part of the identity GitHub Actions presents to AWS.
+github_owner_id = "30919938"
 site_repo    = "personal-site"
 server_repo  = "rust_http_server"
 

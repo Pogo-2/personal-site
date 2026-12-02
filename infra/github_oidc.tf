@@ -45,12 +45,21 @@ data "aws_iam_policy_document" "github_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Only workflows on the main branch of this exact repo. Pull requests and
-    # other branches can't assume the role.
+    # Only workflows on the main branch of this repo. Pull requests and other
+    # branches can't assume the role.
+    #
+    # GitHub sends the subject in its ID-based form,
+    #   repo:<owner>@<owner id>/<repo>@<repo id>:ref:refs/heads/main
+    # The owner ID is pinned (it survives renames, so a new account taking an
+    # old name can't match); the repo ID is a wildcard, since only this owner
+    # can create repos under it. The older name-only form is accepted too.
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_owner}/${each.value.repo}:ref:refs/heads/main"]
+      values = [
+        "repo:${var.github_owner}@${var.github_owner_id}/${each.value.repo}@*:ref:refs/heads/main",
+        "repo:${var.github_owner}/${each.value.repo}:ref:refs/heads/main",
+      ]
     }
   }
 }

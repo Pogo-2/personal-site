@@ -10,6 +10,12 @@ variable "github_owner" {
   default     = "Pogo-2"
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the GitHub owner. GitHub includes it in the OIDC subject (repo:<owner>@<id>/...); it never changes, even if the owner is renamed."
+  type        = string
+  default     = "30919938"
+}
+
 variable "site_repo" {
   description = "GitHub repo of the site. Also used as the ECR repository and App Runner service name."
   type        = string
