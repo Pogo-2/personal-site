@@ -29,7 +29,10 @@ data "aws_iam_policy_document" "github_trust" {
   for_each = local.github_roles
 
   statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
+    # TagSession: aws-actions/configure-aws-credentials attaches session tags
+    # (repo, workflow, commit, ...) when it assumes the role, and AWS rejects
+    # the whole sign-in unless the trust policy allows tagging too.
+    actions = ["sts:AssumeRoleWithWebIdentity", "sts:TagSession"]
 
     principals {
       type        = "Federated"
