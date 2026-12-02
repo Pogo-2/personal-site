@@ -1,0 +1,8 @@
+[workspace]
+members = ["scene"]
+resolver = "3"
+
+# Small, fast wasm: optimise across crate boundaries in release builds.
+[profile.release]
+lto = true
+codegen-units = 1

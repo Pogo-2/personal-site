@@ -1,0 +1,48 @@
+# ---- Build output -------------------------------------------------------------
+/target
+# Output of ./scripts/build-wasm.ps1 (the Docker build makes its own).
+/static/scene.wasm
+
+# ---- Secrets and local settings ------------------------------------------------
+# Environment files hold tokens (e.g. POSTHOG_PROJECT_TOKEN). Only the
+# example template is committed.
+.env
+.env.*
+!.env.example
+
+# Keys, certificates and cloud credentials, should any ever land here.
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+
+# ---- Terraform (infra/) -----------------------------------------------------------
+# Provider downloads.
+.terraform/
+# State: Terraform's record of your AWS resources. Can contain secrets
+# (e.g. the PostHog token), so it's never committed.
+*.tfstate
+*.tfstate.*
+# Variable files: may contain secrets. Only terraform.tfvars.example is committed.
+*.tfvars
+*.tfvars.json
+# Saved plans, crash logs (can contain credentials), local overrides and CLI config.
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# (The provider lock file, infra/.terraform.lock.hcl, IS committed.)
+
+# ---- Editors and OS ----------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

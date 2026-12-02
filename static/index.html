@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Your name or site name. Page titles become "About · <this>". -->
+  <title>Your Name</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="site-header ui">
+    <a class="site-name" href="#/">Your Name</a>
+    <!-- Visually hidden: the radial menu is the visible navigation, but these
+         keep the pages reachable by keyboard and screen readers. -->
+    <nav aria-label="Pages" class="sr-only">
+      <a href="#/projects" data-page="projects">Projects</a>
+      <a href="#/blog" data-page="blog">Blog</a>
+      <a href="#/about" data-page="about">About</a>
+    </nav>
+  </header>
+
+  <section class="hero ui">
+    <h1>Your Name</h1>
+    <p>A short line about what you build. Edit it in <code>static/index.html</code>.</p>
+  </section>
+
+  <p class="menu-hint ui">click and hold anywhere</p>
+
+  <!-- Nature sounds: on/off button, and a volume slider that slides out on
+       hover. Sound starts on the first click or key press. -->
+  <div class="sound-control ui">
+  <input id="volume" class="volume" type="range" min="0" max="100" step="1" value="20" aria-label="Nature sounds volume">
+  <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true" aria-label="Mute nature sounds">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
+      <path class="waves" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" />
+      <path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5" />
+    </svg>
+  </button>
+  </div>
+
+  <main id="panel" class="panel" aria-hidden="true">
+    <button class="close" type="button" aria-label="Close">&times;</button>
+    <article class="panel-body"></article>
+  </main>
+
+  <!-- White screen that fades away once the landscape is rendered. -->
+  <div id="fade"><p class="message"></p></div>
+  <div id="stats" class="hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

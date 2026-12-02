@@ -1,0 +1,14 @@
+target/
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+compose.yaml
+README.md
+scripts/
+static/scene.wasm
+.env
+.env.example
+infra/
+.github/
+.env.*

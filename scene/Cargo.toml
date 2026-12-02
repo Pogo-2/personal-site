@@ -1,0 +1,10 @@
+[package]
+name = "scene"
+version = "0.1.0"
+edition = "2024"
+description = "Procedural Scottish clifftop terrain, compiled to WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

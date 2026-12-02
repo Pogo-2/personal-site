@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+#
+# The site as a ready-to-run image: the rust_http_server image with this
+# site's files (and a freshly built scene.wasm) in its static folder.
+#
+# SERVER_IMAGE is the server to build on. By default that's a locally built
+# image; build it first in the server repo with:
+#     docker build -t rust_http_server:latest ../rust_http_server
+# In CI (.github/workflows/deploy.yml) it's the image rust_http_server
+# publishes to ECR, e.g.
+#   --build-arg SERVER_IMAGE=<account>.dkr.ecr.<region>.amazonaws.com/rust_http_server:latest
+ARG SERVER_IMAGE=rust_http_server:latest
+
+# ---- Build the landscape generator to WebAssembly ----------------------------
+FROM rust:1-slim-trixie AS wasm
+RUN rustup target add wasm32-unknown-unknown
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY scene ./scene
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked -p scene --target wasm32-unknown-unknown \
+ && cp target/wasm32-unknown-unknown/release/scene.wasm /scene.wasm
+
+# ---- The server, serving this site ------------------------------------------
+FROM ${SERVER_IMAGE}
+# The server image serves /app/static (its STATIC_DIR). Replace its
+# placeholder page with this site.
+USER root
+RUN rm -rf /app/static
+COPY static /app/static
+COPY --from=wasm /scene.wasm /app/static/scene.wasm
+USER app

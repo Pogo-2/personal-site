@@ -1,0 +1,34 @@
+terraform {
+  required_version = ">= 1.10"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+
+  # State is kept in a local file (terraform.tfstate, gitignored). Don't
+  # delete it: it's Terraform's record of what it created. To move it to S3
+  # later, add a `backend "s3"` block here and run `terraform init -migrate-state`.
+}
+
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = {
+      Project   = var.site_repo
+      ManagedBy = "terraform"
+    }
+  }
+}
+
+data "aws_caller_identity" "current" {}
+data "aws_partition" "current" {}
+
+locals {
+  account_id = data.aws_caller_identity.current.account_id
+  partition  = data.aws_partition.current.partition
+  registry   = "${local.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+}

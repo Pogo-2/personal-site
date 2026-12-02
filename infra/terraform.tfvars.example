@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (gitignored) and adjust. All values are optional;
+# these are the defaults.
+
+region       = "us-east-1"
+github_owner = "Pogo-2"
+site_repo    = "personal-site"
+server_repo  = "rust_http_server"
+
+# Set to false if this AWS account already has a GitHub Actions OIDC provider.
+create_github_oidc_provider = true
+
+# Step 5 of the bootstrap: set to true once the first site image is in ECR.
+create_service = false
+
+# Smallest App Runner size: 0.25 vCPU, 512 MB.
+cpu    = "256"
+memory = "512"
+
+# Optional PostHog token for server logs (stored in Secrets Manager).
+# posthog_project_token = "phc_..."

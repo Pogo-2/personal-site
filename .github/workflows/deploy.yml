@@ -1,0 +1,124 @@
+# Test on every push and pull request. On main, also build the site image,
+# push it to ECR and deploy it to App Runner.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables),
+# all printed by `terraform output github_actions_variables` in infra/:
+#   AWS_REGION              e.g. us-east-1
+#   AWS_SITE_ROLE_ARN       IAM role this workflow assumes via OIDC
+#   APP_RUNNER_SERVICE_ARN  set once the service exists; until then images are
+#                           pushed but nothing is deployed
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# One run per branch at a time; never cancel a deployment halfway.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE_REPOSITORY: personal-site
+  SERVER_REPOSITORY: rust_http_server
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test the terrain generator
+        run: cargo test -p scene
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build the wasm
+        run: cargo build -p scene --release --target wasm32-unknown-unknown
+
+  deploy:
+    name: Build image and deploy
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # to request the OIDC token for AWS
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sign in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Builds on the server image that rust_http_server's workflow publishes.
+      - name: Build and push the site image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            SERVER_IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.SERVER_REPOSITORY }}:latest
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy to App Runner
+        if: vars.APP_RUNNER_SERVICE_ARN != ''
+        env:
+          SERVICE_ARN: ${{ vars.APP_RUNNER_SERVICE_ARN }}
+        run: |
+          set -euo pipefail
+          op=$(aws apprunner start-deployment --service-arn "$SERVICE_ARN" --query OperationId --output text)
+          echo "Started deployment $op"
+
+          # Wait for it to finish: up to 20 minutes, checking every 15 seconds.
+          for i in $(seq 1 80); do
+            status=$(aws apprunner list-operations --service-arn "$SERVICE_ARN" \
+              --query "OperationSummaryList[?Id=='$op'].Status | [0]" --output text)
+            echo "[$i] $status"
+            case "$status" in
+              SUCCEEDED)
+                url=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query Service.ServiceUrl --output text)
+                echo "Deployed ${GITHUB_SHA::7} to https://$url"
+                echo "### Deployed \`${GITHUB_SHA::7}\` to https://$url" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              FAILED|ROLLBACK_IN_PROGRESS|ROLLBACK_SUCCEEDED|ROLLBACK_FAILED)
+                echo "::error::App Runner deployment $op ended with status $status. Check the service's logs in the App Runner console."
+                exit 1
+                ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Timed out waiting for App Runner deployment $op"
+          exit 1
+
+      - name: Deployment skipped
+        if: vars.APP_RUNNER_SERVICE_ARN == ''
+        run: echo "::notice::Image pushed to ECR. APP_RUNNER_SERVICE_ARN isn't set yet, so nothing was deployed (see README, Deployment)."

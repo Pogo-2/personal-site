@@ -1,0 +1,18 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        # The server image to build on (see the Dockerfile).
+        SERVER_IMAGE: rust_http_server:latest
+    image: personal-site
+    ports:
+      - "8080:8080"          # host:container
+    # Server settings, e.g. the PostHog token for logs. Optional: the site
+    # still runs (stdout logging only) if .env doesn't exist.
+    env_file:
+      - path: .env
+        required: false
+    # Small init process so Ctrl+C / `docker compose down` stop it immediately.
+    init: true
+    restart: unless-stopped

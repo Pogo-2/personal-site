@@ -1,0 +1,329 @@
+# personal-site
+
+A personal website set in a real-time 3D landscape of the Scottish coast: a
+misty glen, rolling hills, and a basalt sea cliff with a waterfall. The
+landscape is generated in WebAssembly (Rust) and rendered with WebGL. Pages
+open over it from a game-style radial menu, with nature sounds in the
+background.
+
+This repo is **content only**. It's served by
+[`rust_http_server`](../rust_http_server), which knows nothing about this
+site: it serves whatever folder its `STATIC_DIR` setting points at, here
+`static/`.
+
+## Layout
+
+```
+static/               # everything the browser gets (this is the site)
+  index.html          # page shell: site name, hidden nav, intro text
+  pages/              # content of each page (about, projects, blog)
+  css/site.css        # site styles: white fade-in, header, page panel, menu
+  js/main.js          # loads the wasm, uploads to WebGL, render loop
+  js/pages.js         # page navigation (#/about etc.)
+  js/radial.js        # the press-and-drag radial menu
+  js/audio.js         # background nature sounds (streamed, crossfaded loop)
+  js/terrain-worker.js# builds terrain rows in parallel Web Workers
+  js/shaders.js       # GLSL: terrain, grass, sea, sky, mist, fog, grading
+  js/gl.js            # WebGL + matrix helpers
+  audio/              # 15-minute ambience loop (Opus/WebM + AAC fallback)
+  scene.wasm          # build output (not committed), see below
+scene/                # the landscape generator, compiled to WebAssembly
+  src/terrain.rs      # the height function: hillside, hills, plateau, coast
+  src/noise.rs        # value / fractal / ridged noise
+  src/lib.rs          # mesh, sun shadows, normals, grass, shoreline; exported to JS
+  examples/           # native dev tools (timing, ASCII map, sea visibility, skyline)
+scripts/
+  build-wasm.ps1      # builds scene/ and copies the .wasm into static/
+  serve.ps1           # runs rust_http_server locally, serving static/
+Dockerfile            # the site as an image, built on the server image
+infra/                # Terraform: ECR, GitHub OIDC roles, App Runner (see Deployment)
+.github/workflows/    # CI/CD: test, build the image, deploy to App Runner
+compose.yaml
+```
+
+## Run locally
+
+You need this repo and `rust_http_server` side by side:
+
+```
+dev/rust/
+  rust_http_server/   # the server
+  personal-site/      # this repo
+```
+
+Then, from this repo:
+
+```powershell
+rustup target add wasm32-unknown-unknown   # first time only
+./scripts/serve.ps1
+# then visit http://127.0.0.1:8080
+```
+
+`serve.ps1` builds `static/scene.wasm` if it's missing, then runs the server
+from `../rust_http_server` with `STATIC_DIR` pointed at `static/`. If the
+server repo lives somewhere else, set `$env:SERVER_REPO` to its path first.
+Run `./scripts/build-wasm.ps1` again whenever you change anything in `scene/`.
+Everything else in `static/` is picked up on a browser refresh.
+
+You can also run any copy of the server directly:
+
+```powershell
+$env:STATIC_DIR = "C:\path\to\personal-site\static"
+cargo run --manifest-path ..\rust_http_server\Cargo.toml
+```
+
+## Docker
+
+The site image is the server image with this site copied into its static
+folder, plus a fresh `scene.wasm` built inside Docker (no need to run the wasm
+build script first). Build the server image once in its repo, then build and
+run the site:
+
+```sh
+docker build -t rust_http_server:latest ../rust_http_server
+docker compose up --build
+# then visit http://localhost:8080
+```
+
+Or without Compose:
+
+```sh
+docker build -t personal-site .
+docker run --rm --init -p 8080:8080 personal-site
+```
+
+- **Server updates:** rebuild the server image, then rebuild the site image.
+  The two repos deploy independently.
+- **Using the published server image:** the server's CI publishes its image to
+  ECR (see Deployment). Set `SERVER_IMAGE` in `compose.yaml` (or pass
+  `--build-arg SERVER_IMAGE=<registry>/rust_http_server:latest`) to build on it
+  instead of a local build; you'll need `aws ecr get-login-password | docker
+  login` first.
+- **Quick test without building a site image:** mount the folder into the plain
+  server image: `docker run --rm --init -p 8080:8080 -v ${PWD}/static:/app/static rust_http_server`
+  (run `./scripts/build-wasm.ps1` first, since this uses your local `scene.wasm`).
+- **Server settings** (PostHog token for logs, log level, ...) are environment
+  variables. Compose reads them from `.env`; copy `.env.example` to start. See
+  the server's README for the full list.
+
+## Deployment
+
+Pushes to `main` deploy the site to **AWS App Runner** through GitHub Actions.
+The AWS side is defined in Terraform in `infra/`.
+
+```
+push to main in rust_http_server ──► Publish image ──► ECR rust_http_server:{sha, latest}
+
+push to main in personal-site    ──► Deploy:
+    test (cargo test, clippy, wasm build)
+    └─► build this site's image on top of rust_http_server:latest
+        ──► ECR personal-site:{sha, latest}
+        ──► App Runner deployment, waited on until it succeeds or fails
+```
+
+- **Pull requests** run the tests only. **Run workflow** in the Actions tab
+  deploys `main` on demand.
+- **No AWS keys in GitHub.** Workflows sign in with OpenID Connect, as roles
+  that only trust the `main` branch of their own repo.
+- App Runner runs `personal-site:latest` with automatic deployments off: the
+  workflow pushes the image, then starts the deployment itself, so a failed
+  deployment shows as a failed run. Every image is also tagged with its commit.
+- **Updating the server** doesn't redeploy the site: after the server's
+  workflow publishes, run this repo's **Deploy** workflow to pick it up.
+- **Rolling back:** `git revert` the bad commit and push.
+
+### What Terraform creates (`infra/`)
+
+- ECR repositories `rust_http_server` and `personal-site` (keeping the last 20
+  images each).
+- The GitHub OIDC provider and two IAM roles: one that can only push the
+  server image, and one that can pull it, push the site image and deploy the
+  service.
+- The App Runner service (0.25 vCPU / 512 MB, port 8080, health check on `/`)
+  and the role it uses to pull from ECR. Optionally, the PostHog token in
+  Secrets Manager.
+
+State is kept locally in `infra/terraform.tfstate` (gitignored). Don't delete
+it: it's Terraform's record of what exists. Settings are in
+`infra/variables.tf`; copy `infra/terraform.tfvars.example` to
+`infra/terraform.tfvars` to change them.
+
+### First-time setup
+
+App Runner needs an image to start from, so the service is created last.
+
+1. **Tools:** install [Terraform](https://developer.hashicorp.com/terraform/install)
+   and the [AWS CLI](https://aws.amazon.com/cli/), then sign in to your AWS
+   account (`aws configure`, or `aws configure sso`).
+2. **Create the repositories and roles:**
+   ```sh
+   cd infra
+   terraform init
+   terraform apply
+   ```
+   If your account already has a GitHub OIDC provider, Terraform will fail to
+   create it; set `create_github_oidc_provider = false` in `terraform.tfvars`.
+3. **Put both repos on GitHub** (`Pogo-2/rust_http_server` exists; create
+   `Pogo-2/personal-site` and push). Then add the **repository variables** from
+   `terraform output github_actions_variables` (each repo: Settings > Secrets
+   and variables > Actions > Variables):
+   - `rust_http_server`: `AWS_REGION`, `AWS_SERVER_ROLE_ARN`
+   - `personal-site`: `AWS_REGION`, `AWS_SITE_ROLE_ARN`
+4. **Publish the first images:** run **Publish image** in `rust_http_server`,
+   then **Deploy** here. The site image lands in ECR; the deploy step is
+   skipped because there's no service yet.
+5. **Create the service:**
+   ```sh
+   terraform apply -var create_service=true
+   ```
+   (or set `create_service = true` in `terraform.tfvars`). Note `service_url`
+   and `service_arn` from the output. If creation fails with a permissions
+   error right after the role was made, IAM hadn't caught up yet; run the same
+   command again.
+6. **Turn on deployments:** add the `APP_RUNNER_SERVICE_ARN` variable to this
+   repo. From now on, every push to `main` deploys.
+
+**PostHog logs (optional):** set `posthog_project_token` in
+`terraform.tfvars` and apply again. The token is stored in Secrets Manager
+and given to the server as `POSTHOG_PROJECT_TOKEN`. It's also kept in the
+local state file, so keep that file private.
+
+**Custom domain:** link one in the App Runner console (Custom domains), or ask
+for it to be added to the Terraform.
+
+**Cost:** App Runner bills for provisioned memory while idle plus CPU while
+handling requests, and ECR for stored images. Check current pricing for your
+region; this is the smallest App Runner size. `terraform destroy` removes
+everything (empty the ECR repositories first).
+
+## Pages
+
+The site is one page: the landscape is always in the background, and Projects,
+Blog and About open in a frosted panel over it.
+
+**Navigating is game-style:** press and hold anywhere on the landscape, and a
+ring of options (About, Projects, Blog, Home) appears around the cursor.
+Drag toward one and release to go there. Releasing in the middle closes the
+menu without choosing, and so does Escape. Home closes any open page.
+
+Under the hood, pages are addressed by URL hash (`/#/about`), so links can be
+shared, the back button works, and the landscape never reloads. Hidden nav
+links keep the pages reachable by keyboard and screen readers.
+
+- **Edit content** in `static/pages/<name>.html`. These are plain HTML
+  fragments with no build step, so refresh to see changes.
+- **Change your name and intro** in `static/index.html` (the `<title>`,
+  `.site-name` and `.hero` text).
+- **Add a page:** create `static/pages/<name>.html`, add it to `PAGES` in
+  `static/js/pages.js`, to `MENU_ITEMS` in `static/js/main.js` (the ring
+  splits evenly for any number of options), and to the hidden nav in
+  `index.html`.
+
+The page opens on a white screen that fades away once the landscape has
+rendered. While a page panel is open, the landscape behind it renders at low
+resolution, since it's blurred anyway.
+
+## Nature sounds
+
+A 15-minute loop of mountain ambience plays quietly in the background
+(`static/audio/glencoe.webm`, with `glencoe.m4a` as a fallback for Safari):
+6.5 MB / 11 MB instead of the 91 MB one-hour original.
+
+It's cut from 1:20–16:20 of the recording, the stretch with the most bird
+song. The birds come in bursts every few minutes, and the cut points sit in
+quiet gaps so no call is clipped at the loop. It's brought to -26 LUFS with
+one fixed gain (not dynamic normalisation, which flattens bird calls).
+
+- **On from the start.** Sound is on by default and tries to start as soon as
+  the page loads, with a slow fade-in. Many browsers block that until the
+  visitor interacts (returning visitors, or a site set to "allow sound", are
+  often let through), in which case it starts on the first click, tap or key
+  press instead.
+- **Streams, never fully loaded.** The browser fetches it in byte ranges and
+  buffers a little at a time (the server supports HTTP `Range` requests).
+- **Seamless loop.** Two players take turns and crossfade over 5 seconds at
+  the loop point, so there's no gap.
+- **On/off button** bottom-right, with a **volume slider** that slides out on
+  hover (or when the button has focus, e.g. after a tap). Volume starts at
+  20%. Both choices are remembered (`localStorage`), so someone who mutes it
+  isn't greeted by sound next time. Sound pauses while the tab is in the
+  background, and browsers cache the audio file for a week.
+
+The default volume and fade times are at the top of `static/js/audio.js`.
+To use a different recording, replace the files in `static/audio/`: cut a
+section, apply a fixed gain (measure first with `-af ebur128`) and encode
+both formats, for example with ffmpeg (here: 15 minutes from 1:20, +20 dB):
+
+```sh
+ffmpeg -ss 80 -t 900 -i input.mp3 -af volume=20dB,alimiter=limit=0.89 -c:a libopus -b:a 64k static/audio/glencoe.webm
+ffmpeg -ss 80 -t 900 -i input.mp3 -af volume=20dB,alimiter=limit=0.89 -c:a aac -b:a 96k -movflags +faststart static/audio/glencoe.m4a
+```
+
+Check that you have permission to publish the recording before the site goes
+public.
+
+## The landscape
+
+A misty Scottish scene: you stand at the edge of a hilltop looking down a
+grassy slope into a glen, with rounded hills fading into the mist behind. To
+the right, a high flat-topped plateau ends in a sheer wall of dark columnar
+basalt that drops straight into a bay, with a waterfall pouring off the top
+into the sea (think Kilt Rock and Mealt Falls on Skye). The camera pans
+slowly back and forth. The waterfall's position is `FALL_X` in
+`static/js/shaders.js`. Fog builds with distance: clear close up, thickening
+beyond `FAR_FOG_START` (1.7 km) so the far end of the cliffs fades into grey.
+Its strength is `FAR_FOG_A`, in the same file.
+
+The original Quiraing-style rock pinnacle is still in the code, switched
+off: set `PINNACLE` to `true` in `scene/src/terrain.rs` to bring it back.
+`COAST` and `BAY` in the same file move the coastline and the bay.
+
+**Only what the camera can see is generated.** The pan range (`PAN_CENTER`,
+`PAN_AMPLITUDE` in `static/js/main.js`) plus the widest supported field of
+view defines a wedge of directions. The terrain grid, shadows and grass are
+built for that wedge only. Widening the pan widens the wedge automatically,
+at the cost of more work.
+
+**What runs where:**
+
+- **WebAssembly (Rust, `scene/`)** does the CPU-heavy work once at load time.
+  It evaluates the terrain on a ~240k-vertex polar grid fanning out from the
+  viewer (dense close up, coarse far away) and ray-marches soft sun shadows.
+  It also computes ambient occlusion, normals and heather/bracken/rock masks,
+  scatters 120k grass blades, and builds a shoreline map for the sea shader.
+  The rows are split across several Web Workers, each with its own copy of
+  the module.
+- **WebGL (GLSL, `static/js/shaders.js`)** does the per-pixel work each frame:
+  lighting, basalt cliffs, wind-blown grass, sea waves and surf, the
+  waterfall, clouds, height and distance fog, drifting mist and filmic colour
+  grading.
+
+The wasm module has no JavaScript glue: it's plain `extern "C"` functions
+built with `cargo`, with no wasm-bindgen or wasm-pack needed. JavaScript reads
+the generated buffers straight out of wasm memory.
+
+**URL options** (handy for tuning and screenshots):
+
+| Option        | Example         | Effect                                            |
+|---------------|-----------------|---------------------------------------------------|
+| `?debug`      | `/?debug`       | Shows fps, render size and generation time.       |
+| `?t=<sec>`    | `/?t=20`        | Freezes time (pan, clouds, mist, wind).           |
+| `?yaw=<rad>`  | `/?yaw=0.5`     | Centre of the pan (positive turns right).         |
+| `?mist=<0-2>` | `/?mist=0`      | Scales the drifting mist (default 0.75).          |
+| `?weather=`   | `/?weather=sun` | `overcast` (default), `sun`, or a 0–1 blend.      |
+| `?scale=`     | `/?scale=1`     | Pins render resolution (default adapts to fps).   |
+
+Render resolution adapts automatically to keep the frame rate smooth on
+slower GPUs.
+
+**Changing the landscape:** the shape is all in `height()` in
+`scene/src/terrain.rs`, one commented section per feature. After editing, these
+native tools help without opening a browser:
+
+```sh
+cargo run -p scene --release --example map       # ASCII top-down map
+cargo run -p scene --release --example seaview   # where the sea is visible from
+cargo run -p scene --release --example viewcheck # viewpoint height and skyline by direction
+cargo run -p scene --release --example timing    # how long generation takes
+cargo test -p scene                              # quick sanity test of the generator
+```

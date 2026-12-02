@@ -1,0 +1,126 @@
+# GitHub Actions authenticates to AWS with OpenID Connect: no AWS keys are
+# stored in GitHub. Each repo gets its own role, which only workflows running
+# on that repo's main branch can assume.
+
+resource "aws_iam_openid_connect_provider" "github" {
+  count = var.create_github_oidc_provider ? 1 : 0
+
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+data "aws_iam_openid_connect_provider" "github" {
+  count = var.create_github_oidc_provider ? 0 : 1
+
+  url = "https://token.actions.githubusercontent.com"
+}
+
+locals {
+  github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
+
+  # Roles, keyed like local.ecr_repos.
+  github_roles = {
+    server = { repo = var.server_repo, name = "${var.server_repo}-github-publisher" }
+    site   = { repo = var.site_repo, name = "${var.site_repo}-github-deployer" }
+  }
+}
+
+data "aws_iam_policy_document" "github_trust" {
+  for_each = local.github_roles
+
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [local.github_oidc_arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    # Only workflows on the main branch of this exact repo. Pull requests and
+    # other branches can't assume the role.
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_owner}/${each.value.repo}:ref:refs/heads/main"]
+    }
+  }
+}
+
+resource "aws_iam_role" "github" {
+  for_each = local.github_roles
+
+  name               = each.value.name
+  assume_role_policy = data.aws_iam_policy_document.github_trust[each.key].json
+}
+
+locals {
+  ecr_push_actions = [
+    "ecr:BatchCheckLayerAvailability",
+    "ecr:BatchGetImage",
+    "ecr:GetDownloadUrlForLayer",
+    "ecr:InitiateLayerUpload",
+    "ecr:UploadLayerPart",
+    "ecr:CompleteLayerUpload",
+    "ecr:PutImage",
+  ]
+  ecr_pull_actions = [
+    "ecr:BatchCheckLayerAvailability",
+    "ecr:BatchGetImage",
+    "ecr:GetDownloadUrlForLayer",
+  ]
+}
+
+# Server workflow: push the server image.
+data "aws_iam_policy_document" "server_publisher" {
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    actions   = local.ecr_push_actions
+    resources = [aws_ecr_repository.this["server"].arn]
+  }
+}
+
+resource "aws_iam_role_policy" "server_publisher" {
+  name   = "publish-server-image"
+  role   = aws_iam_role.github["server"].id
+  policy = data.aws_iam_policy_document.server_publisher.json
+}
+
+# Site workflow: pull the server image, push the site image, deploy.
+data "aws_iam_policy_document" "site_deployer" {
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    actions   = local.ecr_pull_actions
+    resources = [aws_ecr_repository.this["server"].arn]
+  }
+  statement {
+    actions   = local.ecr_push_actions
+    resources = [aws_ecr_repository.this["site"].arn]
+  }
+  statement {
+    actions = [
+      "apprunner:StartDeployment",
+      "apprunner:DescribeService",
+      "apprunner:ListOperations",
+    ]
+    # By name, so the policy is valid before the service exists.
+    resources = ["arn:${local.partition}:apprunner:${var.region}:${local.account_id}:service/${var.site_repo}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "site_deployer" {
+  name   = "build-and-deploy-site"
+  role   = aws_iam_role.github["site"].id
+  policy = data.aws_iam_policy_document.site_deployer.json
+}
