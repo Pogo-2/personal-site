@@ -352,6 +352,7 @@ the generated buffers straight out of wasm memory.
 | `?mist=<0-2>` | `/?mist=0`      | Scales the drifting mist (default 0.75).          |
 | `?weather=`   | `/?weather=sun` | `overcast` (default), `sun`, or a 0–1 blend.      |
 | `?scale=`     | `/?scale=1`     | Pins render resolution (default adapts to fps).   |
+| `?fps=<n>`    | `/?fps=60`      | Frame-rate cap (default 30; 15 behind a page).    |
 
 Render resolution adapts automatically to keep the frame rate smooth on
 slower GPUs.

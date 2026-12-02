@@ -23,6 +23,13 @@ const WEATHER = (() => {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1;
 })();
 const MIST = params.has('mist') ? Number(params.get('mist')) : 0.75;
+// ?fps=<n> sets the frame-rate cap (default 30). The camera moves so slowly
+// that higher rates look the same and only cost GPU time and battery.
+const TARGET_FPS = params.has('fps') ? Math.max(1, Number(params.get('fps'))) : 30;
+// While a page is open the scene is blurred behind it, so it can update less often.
+const PANEL_FPS = Math.min(TARGET_FPS, 15);
+// Visitors who ask their OS for reduced motion get a still landscape.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // --- Camera ------------------------------------------------------------------
 // The camera slowly pans back and forth around PAN_CENTER. Only the wedge of
@@ -141,7 +148,7 @@ async function main() {
   initAmbience(document.getElementById('sound-toggle'), document.getElementById('volume'));
   initRadialMenu(canvas, MENU_ITEMS, navigate, currentPage);
 
-  const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'default' });
   if (!gl) fail('This page needs WebGL2, which your browser does not support.');
 
   // --- Generate the landscape in WebAssembly --------------------------------
@@ -235,16 +242,20 @@ async function main() {
   let fpsTime = performance.now();
   const start = performance.now();
 
-  // Render resolution adapts to keep the frame rate smooth: it drops when
-  // frames are slow and creeps back up when there's headroom. While a page is
-  // open the scene is blurred behind it, so it renders at low resolution.
-  const maxScale = Math.min(window.devicePixelRatio || 1, 1.75);
+  // Render resolution adapts to hold the frame-rate cap: it drops when frames
+  // are slow and creeps back up (never past native resolution) when there's
+  // headroom. While a page is open the scene is blurred behind it, so it
+  // renders at low resolution.
+  const maxScale = Math.min(window.devicePixelRatio || 1, 1);
   const PANEL_SCALE = 0.5;
-  let scale = FIXED_SCALE ?? Math.min(maxScale, 1.25);
+  let scale = FIXED_SCALE ?? maxScale;
   let panelOpen = false;
   let scaleBeforePanel = scale;
+  // With reduced motion the scene is drawn only when something changes.
+  let dirty = true;
   onPanelChange((open) => {
     panelOpen = open;
+    dirty = true;
     if (open) {
       scaleBeforePanel = scale;
       scale = Math.min(scale, PANEL_SCALE);
@@ -252,16 +263,35 @@ async function main() {
       scale = scaleBeforePanel;
     }
   });
+  reducedMotion.addEventListener('change', () => { dirty = true; });
+  let lastDraw = -Infinity;
 
   function frame(now) {
+    requestAnimationFrame(frame);
+
     const w = Math.round(canvas.clientWidth * scale);
     const h = Math.round(canvas.clientHeight * scale);
-    if (canvas.width !== w || canvas.height !== h) {
+    const resized = canvas.width !== w || canvas.height !== h;
+
+    // Skip this display refresh if it's too soon for the next frame (a small
+    // tolerance keeps a 60 Hz display at an even 30 fps), or if motion is off
+    // and nothing has changed since the last draw.
+    const still = reducedMotion.matches && FIXED_TIME === null;
+    if (still) {
+      if (!dirty && !resized && totalFrames >= 3) return;
+    } else if (now - lastDraw < 1000 / (panelOpen ? PANEL_FPS : TARGET_FPS) - 4) {
+      return;
+    }
+    lastDraw = now;
+    dirty = false;
+
+    if (resized) {
       canvas.width = w;
       canvas.height = h;
     }
 
-    const time = FIXED_TIME ?? (now - start) / 1000;
+    // Reduced motion freezes the scene at a fixed moment.
+    const time = FIXED_TIME ?? (still ? 20 : (now - start) / 1000);
     // A slow, eased pan back and forth, plus a very slight "breathing" bob.
     const yaw = PAN_CENTER + PAN_AMPLITUDE * Math.sin((2 * Math.PI * time) / PAN_PERIOD);
     const pitch = PITCH + Math.sin(time * 0.11) * 0.006;
@@ -317,8 +347,10 @@ async function main() {
     if (now - fpsTime > 1000) {
       const fps = (frames * 1000) / (now - fpsTime);
       const cap = panelOpen ? Math.min(maxScale, PANEL_SCALE) : maxScale;
-      if (FIXED_SCALE) { /* pinned */ } else if (fps < 40 && scale > 0.5) scale = Math.max(0.5, scale * 0.85);
-      else if (fps > 57 && scale < cap) scale = Math.min(cap, scale * 1.06);
+      const target = panelOpen ? PANEL_FPS : TARGET_FPS;
+      if (FIXED_SCALE || still) { /* pinned, or not animating */ }
+      else if (fps < target * 0.8 && scale > 0.5) scale = Math.max(0.5, scale * 0.85);
+      else if (fps > target * 0.95 && scale < cap) scale = Math.min(cap, scale * 1.06);
       if (DEBUG) {
         stats.textContent = `${fps.toFixed(0)} fps · ${w}×${h} (×${scale.toFixed(2)}) · generated in ${genMs.toFixed(0)} ms`;
       }
@@ -332,7 +364,6 @@ async function main() {
       document.body.classList.add('ready');
     }
     if (totalFrames === 3) document.body.dataset.rendered = 'true'; // for automated screenshots
-    requestAnimationFrame(frame);
   }
   if (DEBUG) stats.classList.remove('hidden');
   requestAnimationFrame(frame);
