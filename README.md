@@ -36,8 +36,8 @@ scripts/
   build-wasm.ps1      # builds scene/ and copies the .wasm into static/
   serve.ps1           # runs rust_http_server locally, serving static/
 Dockerfile            # the site as an image, built on the server image
-infra/                # Terraform: ECR, GitHub OIDC roles, App Runner (see Deployment)
-.github/workflows/    # CI/CD: test, build the image, deploy to App Runner
+infra/                # Terraform: ECR, GitHub OIDC roles, Lightsail, Cloudflare DNS (see Deployment)
+.github/workflows/    # CI/CD: test, build the image, deploy to Lightsail
 compose.yaml
 ```
 
@@ -108,8 +108,9 @@ docker run --rm --init -p 8080:8080 personal-site
 
 ## Deployment
 
-Pushes to `main` deploy the site to **AWS App Runner** through GitHub Actions.
-The AWS side is defined in Terraform in `infra/`.
+Pushes to `main` deploy the site to an **AWS Lightsail container service**
+through GitHub Actions. The AWS side (and the Cloudflare DNS for your domain)
+is defined in Terraform in `infra/`.
 
 ```
 push to main in rust_http_server ──► Publish image ──► ECR rust_http_server:{sha, latest}
@@ -118,43 +119,49 @@ push to main in personal-site    ──► Deploy:
     test (cargo test, clippy, wasm build)
     └─► build this site's image on top of rust_http_server:latest
         ──► ECR personal-site:{sha, latest}
-        ──► App Runner deployment, waited on until it succeeds or fails
+        ──► Lightsail deployment of personal-site:<sha>, waited on until it succeeds or fails
 ```
 
 - **Pull requests** run the tests only. **Run workflow** in the Actions tab
   deploys `main` on demand.
 - **No AWS keys in GitHub.** Workflows sign in with OpenID Connect, as roles
   that only trust the `main` branch of their own repo.
-- App Runner runs `personal-site:latest` with automatic deployments off: the
-  workflow pushes the image, then starts the deployment itself, so a failed
-  deployment shows as a failed run. Every image is also tagged with its commit.
+- Each deploy runs the image for that exact commit. If a new version fails
+  its health check, Lightsail keeps serving the previous one and the workflow
+  run fails.
 - **Updating the server** doesn't redeploy the site: after the server's
   workflow publishes, run this repo's **Deploy** workflow to pick it up.
 - **Rolling back:** `git revert` the bad commit and push.
+
+(AWS App Runner was the original plan, but it closed to new customers in
+April 2026.)
 
 ### What Terraform creates (`infra/`)
 
 - ECR repositories `rust_http_server` and `personal-site` (keeping the last 20
   images each).
 - The GitHub OIDC provider and two IAM roles: one that can only push the
-  server image, and one that can pull it, push the site image and deploy the
-  service.
-- The App Runner service (0.25 vCPU / 512 MB, port 8080, health check on `/`)
-  and the role it uses to pull from ECR. Optionally, the PostHog token in
-  Secrets Manager.
+  server image, and one that can pull it, push the site image and deploy.
+- The Lightsail container service (`nano`: 0.25 vCPU, 512 MB, one copy), with
+  permission to pull the site image from ECR (`infra/lightsail.tf`).
+- Optionally, your own domain (and `www`): a Lightsail certificate and the
+  DNS records in Cloudflare (`infra/domain.tf`).
+
+The deploy workflow, not Terraform, decides what runs on the service, so the
+two never fight over it.
 
 State is kept locally in `infra/terraform.tfstate` (gitignored). Don't delete
 it: it's Terraform's record of what exists. Settings are in
 `infra/variables.tf`; copy `infra/terraform.tfvars.example` to
-`infra/terraform.tfvars` to change them.
+`infra/terraform.tfvars` (also gitignored) to change them.
 
 ### First-time setup
 
-App Runner needs an image to start from, so the service is created last.
+The service is created after the first images exist.
 
 1. **Tools:** install [Terraform](https://developer.hashicorp.com/terraform/install)
    and the [AWS CLI](https://aws.amazon.com/cli/), then sign in to your AWS
-   account (`aws configure`, or `aws configure sso`).
+   account (`aws login`, or `aws configure`).
 2. **Create the repositories and roles:**
    ```sh
    cd infra
@@ -163,8 +170,7 @@ App Runner needs an image to start from, so the service is created last.
    ```
    If your account already has a GitHub OIDC provider, Terraform will fail to
    create it; set `create_github_oidc_provider = false` in `terraform.tfvars`.
-3. **Put both repos on GitHub** (`Pogo-2/rust_http_server` exists; create
-   `Pogo-2/personal-site` and push). Then add the **repository variables** from
+3. **Put both repos on GitHub** and add the **repository variables** from
    `terraform output github_actions_variables` (each repo: Settings > Secrets
    and variables > Actions > Variables):
    - `rust_http_server`: `AWS_REGION`, `AWS_SERVER_ROLE_ARN`
@@ -172,29 +178,63 @@ App Runner needs an image to start from, so the service is created last.
 4. **Publish the first images:** run **Publish image** in `rust_http_server`,
    then **Deploy** here. The site image lands in ECR; the deploy step is
    skipped because there's no service yet.
-5. **Create the service:**
-   ```sh
-   terraform apply -var create_service=true
+5. **Create the service:** set `create_service = true` in
+   `infra/terraform.tfvars` and run `terraform apply`. Keep it in the file:
+   if it goes back to false, the next apply deletes the service. To add your
+   own domain at the same time, see **Custom domain** below.
+6. **Turn on deployments:** add the `LIGHTSAIL_SERVICE_NAME` variable
+   (`terraform output service_name`) to this repo, then run **Deploy**. When
+   it finishes, the site is live at `terraform output service_url`, and from
+   now on every push to `main` deploys.
+
+**PostHog logs (optional):** add your project token as a repository
+**secret** named `POSTHOG_PROJECT_TOKEN` (Settings > Secrets and variables >
+Actions > Secrets). The deploy workflow passes it to the server. Lightsail
+stores it as a plain environment variable on the service, visible in the
+Lightsail console to anyone with access to your AWS account.
+
+### Custom domain (Cloudflare)
+
+Terraform creates a Lightsail certificate for your domain (and `www`), adds the
+records that prove you own it to Cloudflare, and, once the certificate is
+issued, attaches it to the service and points the domain at it.
+
+1. **Cloudflare API token:** in Cloudflare, go to **My Profile > API Tokens >
+   Create Token > Create Custom Token** and set these permissions:
+   - Zone > **DNS** > **Edit**
+   - Zone > **Zone** > **Read**
+
+   Under **Zone Resources**, choose **Include > Specific zone >** your domain.
+   Create it and copy the token; Cloudflare only shows it once.
+2. **Clear conflicting records:** in Cloudflare's DNS page for the domain,
+   delete any existing records named `@` (the bare domain) or `www`, such as
+   parking-page `A` records.
+3. **Stage 1, certificate:** in `infra/terraform.tfvars`:
+   ```hcl
+   create_service       = true
+   domain_name          = "example.com"   # your domain
+   cloudflare_api_token = "..."           # from step 1
    ```
-   (or set `create_service = true` in `terraform.tfvars`). Note `service_url`
-   and `service_arn` from the output. If creation fails with a permissions
-   error right after the role was made, IAM hadn't caught up yet; run the same
-   command again.
-6. **Turn on deployments:** add the `APP_RUNNER_SERVICE_ARN` variable to this
-   repo. From now on, every push to `main` deploys.
+   then `terraform apply`.
+4. **Wait for the certificate to be issued.** Usually minutes, occasionally a
+   few hours. Check with:
+   ```sh
+   aws lightsail get-certificates --certificate-name personal-site-cert --query "certificates[0].certificateDetail.status" --output text
+   ```
+   (or Lightsail console > **Domains & DNS > Certificates**) until it says
+   `ISSUED`.
+5. **Stage 2, attach:** add `attach_custom_domain = true` to
+   `infra/terraform.tfvars` and `terraform apply`. This attaches the
+   certificate and creates the `@` and `www` records. The site is then at
+   `terraform output site_urls` (DNS can take a few minutes to catch up).
+6. **Optional, Cloudflare proxy:** once the domain works, set Cloudflare
+   **SSL/TLS > Overview** to **Full (strict)**, set `cloudflare_proxied = true`
+   and `terraform apply`. Validation records always stay DNS-only.
 
-**PostHog logs (optional):** set `posthog_project_token` in
-`terraform.tfvars` and apply again. The token is stored in Secrets Manager
-and given to the server as `POSTHOG_PROJECT_TOKEN`. It's also kept in the
-local state file, so keep that file private.
-
-**Custom domain:** link one in the App Runner console (Custom domains), or ask
-for it to be added to the Terraform.
-
-**Cost:** App Runner bills for provisioned memory while idle plus CPU while
-handling requests, and ECR for stored images. Check current pricing for your
-region; this is the smallest App Runner size. `terraform destroy` removes
-everything (empty the ECR repositories first).
+**Cost:** a Lightsail container service is a flat monthly price per size
+(`nano` is the smallest), plus ECR for stored images. Check current pricing for
+your region. `terraform destroy` removes everything (empty the ECR
+repositories first).
 
 ## Pages
 

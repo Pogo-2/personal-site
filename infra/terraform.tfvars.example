@@ -1,22 +1,37 @@
-# Copy to terraform.tfvars (gitignored) and adjust. All values are optional;
-# these are the defaults.
+# Copy to terraform.tfvars (gitignored, so tokens stay private) and adjust.
+# Unless noted, these are the defaults.
 
 region       = "us-east-1"
 github_owner = "Pogo-2"
 # Numeric GitHub owner ID, part of the identity GitHub Actions presents to AWS.
 github_owner_id = "30919938"
-site_repo    = "personal-site"
-server_repo  = "rust_http_server"
+site_repo       = "personal-site"
+server_repo     = "rust_http_server"
 
 # Set to false if this AWS account already has a GitHub Actions OIDC provider.
 create_github_oidc_provider = true
 
-# Step 5 of the bootstrap: set to true once the first site image is in ECR.
+# Create the Lightsail container service. Set to true once the first site
+# image is in ECR, and keep it true: setting it back to false (or deleting
+# this line) makes the next `terraform apply` delete the service.
 create_service = false
 
-# Smallest App Runner size: 0.25 vCPU, 512 MB.
-cpu    = "256"
-memory = "512"
+# Lightsail container size (flat monthly price): nano = 0.25 vCPU, 512 MB.
+power = "nano"
+scale = 1
 
-# Optional PostHog token for server logs (stored in Secrets Manager).
-# posthog_project_token = "phc_..."
+# ---- Custom domain (needs create_service = true) -------------------------------
+# Your domain as registered in Cloudflare. Leave empty for no custom domain.
+# domain_name = "example.com"
+# Also serve www.<domain_name>.
+# enable_www = true
+# Cloudflare API token: Zone > DNS > Edit and Zone > Zone > Read on this zone.
+# cloudflare_api_token = "..."
+# Stage 2: set to true once the certificate is issued (see README).
+# attach_custom_domain = false
+# Turn on Cloudflare's proxy (orange cloud) only once the domain works, with
+# Cloudflare SSL/TLS set to Full (strict).
+# cloudflare_proxied = false
+
+# The PostHog token for server logs isn't set here: add it as the GitHub
+# secret POSTHOG_PROJECT_TOKEN and the deploy workflow passes it to the server.

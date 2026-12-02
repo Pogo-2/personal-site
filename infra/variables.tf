@@ -1,5 +1,5 @@
 variable "region" {
-  description = "AWS region for ECR and App Runner (App Runner is only available in some regions)."
+  description = "AWS region for ECR and Lightsail (must be the same region, so Lightsail can pull from ECR)."
   type        = string
   default     = "us-east-1"
 }
@@ -17,7 +17,7 @@ variable "github_owner_id" {
 }
 
 variable "site_repo" {
-  description = "GitHub repo of the site. Also used as the ECR repository and App Runner service name."
+  description = "GitHub repo of the site. Also used as the ECR repository and Lightsail service name."
   type        = string
   default     = "personal-site"
 }
@@ -35,26 +35,52 @@ variable "create_github_oidc_provider" {
 }
 
 variable "create_service" {
-  description = "Create the App Runner service. Leave false until the first site image has been pushed to ECR (see README, Deployment)."
+  description = "Create the Lightsail container service. Keep true once created: setting it back to false makes the next apply delete the service."
   type        = bool
   default     = false
 }
 
-variable "cpu" {
-  description = "App Runner vCPU units per instance (256 = 0.25 vCPU)."
+variable "power" {
+  description = "Lightsail container size: nano (0.25 vCPU, 512 MB), micro, small, medium, large or xlarge. Sets the flat monthly price."
   type        = string
-  default     = "256"
+  default     = "nano"
 }
 
-variable "memory" {
-  description = "App Runner memory per instance in MB."
-  type        = string
-  default     = "512"
+variable "scale" {
+  description = "Number of running copies of the container (each one billed at the power's price)."
+  type        = number
+  default     = 1
 }
 
-variable "posthog_project_token" {
-  description = "Optional PostHog project token (phc_...) for server logs. Stored in Secrets Manager. Note it's also kept in the local Terraform state."
+# ---- Custom domain (domain.tf) -----------------------------------------------
+
+variable "domain_name" {
+  description = "Your domain, as registered in Cloudflare (e.g. example.com). Empty = no custom domain, just the Lightsail URL."
+  type        = string
+  default     = ""
+}
+
+variable "enable_www" {
+  description = "Also serve www.<domain_name>."
+  type        = bool
+  default     = true
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token with Zone > DNS > Edit and Zone > Zone > Read on this domain's zone. Keep it in terraform.tfvars (gitignored)."
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "attach_custom_domain" {
+  description = "Stage 2 of the custom domain: attach the certificate to the service and point the domain at it. Set to true once the certificate shows as issued (see README, Custom domain)."
+  type        = bool
+  default     = false
+}
+
+variable "cloudflare_proxied" {
+  description = "Put Cloudflare's proxy (orange cloud) in front of the site. Leave false until the domain works; then set Cloudflare SSL/TLS to Full (strict) and switch this on."
+  type        = bool
+  default     = false
 }

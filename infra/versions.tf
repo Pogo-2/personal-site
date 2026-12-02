@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
   }
 
   # State is kept in a local file (terraform.tfstate, gitignored). Don't
@@ -22,6 +26,13 @@ provider "aws" {
       ManagedBy = "terraform"
     }
   }
+}
+
+# DNS for the custom domain (domain.tf). The token only needs DNS edit and
+# zone read on the one zone; see README, Custom domain. Falls back to the
+# CLOUDFLARE_API_TOKEN environment variable when not set in terraform.tfvars.
+provider "cloudflare" {
+  api_token = var.cloudflare_api_token != "" ? var.cloudflare_api_token : null
 }
 
 data "aws_caller_identity" "current" {}

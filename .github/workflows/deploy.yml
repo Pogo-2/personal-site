@@ -1,12 +1,14 @@
 # Test on every push and pull request. On main, also build the site image,
-# push it to ECR and deploy it to App Runner.
+# push it to ECR and deploy it to the Lightsail container service.
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables),
 # all printed by `terraform output github_actions_variables` in infra/:
 #   AWS_REGION              e.g. us-east-1
 #   AWS_SITE_ROLE_ARN       IAM role this workflow assumes via OIDC
-#   APP_RUNNER_SERVICE_ARN  set once the service exists; until then images are
+#   LIGHTSAIL_SERVICE_NAME  set once the service exists; until then images are
 #                           pushed but nothing is deployed
+# Optional repository secret (Settings > Secrets and variables > Actions > Secrets):
+#   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog
 name: Deploy
 
 on:
@@ -88,37 +90,58 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy to App Runner
-        if: vars.APP_RUNNER_SERVICE_ARN != ''
+      - name: Deploy to Lightsail
+        if: vars.LIGHTSAIL_SERVICE_NAME != ''
         env:
-          SERVICE_ARN: ${{ vars.APP_RUNNER_SERVICE_ARN }}
+          SERVICE: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
+          # The exact image for this commit (not :latest), so every deploy is traceable.
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:${{ github.sha }}
+          POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
         run: |
           set -euo pipefail
-          op=$(aws apprunner start-deployment --service-arn "$SERVICE_ARN" --query OperationId --output text)
-          echo "Started deployment $op"
 
-          # Wait for it to finish: up to 20 minutes, checking every 15 seconds.
+          # The container: this commit's image, listening on 8080 (HTTP_ADDR in
+          # the server image), plus server settings as environment variables.
+          jq -n --arg image "$IMAGE" --arg service "$SERVICE" --arg token "$POSTHOG_PROJECT_TOKEN" '{
+            site: {
+              image: $image,
+              ports: { "8080": "HTTP" },
+              environment: ({ RUST_LOG: "info", OTEL_SERVICE_NAME: $service }
+                + (if $token != "" then { POSTHOG_PROJECT_TOKEN: $token } else {} end))
+            }
+          }' > containers.json
+          # What the public URL routes to, and how Lightsail checks it's healthy.
+          echo '{"containerName":"site","containerPort":8080,"healthCheck":{"path":"/","successCodes":"200-399"}}' > endpoint.json
+
+          version=$(aws lightsail create-container-service-deployment --service-name "$SERVICE" \
+            --containers file://containers.json --public-endpoint file://endpoint.json \
+            --query 'containerService.nextDeployment.version' --output text)
+          rm -f containers.json
+          echo "Started deployment version $version"
+
+          # Wait for it: up to 20 minutes, checking every 15 seconds.
           for i in $(seq 1 80); do
-            status=$(aws apprunner list-operations --service-arn "$SERVICE_ARN" \
-              --query "OperationSummaryList[?Id=='$op'].Status | [0]" --output text)
-            echo "[$i] $status"
-            case "$status" in
-              SUCCEEDED)
-                url=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query Service.ServiceUrl --output text)
-                echo "Deployed ${GITHUB_SHA::7} to https://$url"
-                echo "### Deployed \`${GITHUB_SHA::7}\` to https://$url" >> "$GITHUB_STEP_SUMMARY"
+            state=$(aws lightsail get-container-service-deployments --service-name "$SERVICE" \
+              --query "deployments[?version==\`$version\`].state | [0]" --output text)
+            echo "[$i] $state"
+            case "$state" in
+              ACTIVE)
+                url=$(aws lightsail get-container-services --service-name "$SERVICE" \
+                  --query 'containerServices[0].url' --output text)
+                echo "Deployed ${GITHUB_SHA::7} to $url"
+                echo "### Deployed \`${GITHUB_SHA::7}\` to $url" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
                 ;;
-              FAILED|ROLLBACK_IN_PROGRESS|ROLLBACK_SUCCEEDED|ROLLBACK_FAILED)
-                echo "::error::App Runner deployment $op ended with status $status. Check the service's logs in the App Runner console."
+              FAILED)
+                echo "::error::Lightsail deployment $version failed. The service keeps running the previous version; see the container logs in the Lightsail console (Containers > $SERVICE > Logs)."
                 exit 1
                 ;;
             esac
             sleep 15
           done
-          echo "::error::Timed out waiting for App Runner deployment $op"
+          echo "::error::Timed out waiting for Lightsail deployment $version"
           exit 1
 
       - name: Deployment skipped
-        if: vars.APP_RUNNER_SERVICE_ARN == ''
-        run: echo "::notice::Image pushed to ECR. APP_RUNNER_SERVICE_ARN isn't set yet, so nothing was deployed (see README, Deployment)."
+        if: vars.LIGHTSAIL_SERVICE_NAME == ''
+        run: echo "::notice::Image pushed to ECR. LIGHTSAIL_SERVICE_NAME isn't set yet, so nothing was deployed (see README, Deployment)."

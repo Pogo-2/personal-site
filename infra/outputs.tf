@@ -17,14 +17,24 @@ output "site_role_arn" {
   value       = aws_iam_role.github["site"].arn
 }
 
-output "service_arn" {
-  description = "App Runner service ARN (once create_service = true)."
-  value       = var.create_service ? aws_apprunner_service.site[0].arn : null
+output "service_name" {
+  description = "Lightsail container service name (once create_service = true)."
+  value       = var.create_service ? aws_lightsail_container_service.site[0].name : null
 }
 
 output "service_url" {
-  description = "Public URL of the site (once create_service = true)."
-  value       = var.create_service ? "https://${aws_apprunner_service.site[0].service_url}" : null
+  description = "The service's own Lightsail URL (once create_service = true). Serves the site after the first deployment."
+  value       = var.create_service ? aws_lightsail_container_service.site[0].url : null
+}
+
+output "certificate_name" {
+  description = "Lightsail certificate for your domain (once domain_name is set). Check it's issued before setting attach_custom_domain."
+  value       = local.use_domain ? aws_lightsail_certificate.site[0].name : null
+}
+
+output "site_urls" {
+  description = "Your own domain's URLs (once attach_custom_domain = true)."
+  value       = local.attach_domain ? [for h in local.site_hostnames : "https://${h}"] : []
 }
 
 output "github_actions_variables" {
@@ -37,7 +47,7 @@ output "github_actions_variables" {
     "${var.github_owner}/${var.site_repo}" = {
       AWS_REGION             = var.region
       AWS_SITE_ROLE_ARN      = aws_iam_role.github["site"].arn
-      APP_RUNNER_SERVICE_ARN = var.create_service ? aws_apprunner_service.site[0].arn : "(set after: terraform apply -var create_service=true)"
+      LIGHTSAIL_SERVICE_NAME = var.create_service ? aws_lightsail_container_service.site[0].name : "(set after create_service = true)"
     }
   }
 }

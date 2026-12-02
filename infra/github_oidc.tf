@@ -120,14 +120,20 @@ data "aws_iam_policy_document" "site_deployer" {
     actions   = local.ecr_push_actions
     resources = [aws_ecr_repository.this["site"].arn]
   }
+  # Deploy to the Lightsail container service. Lightsail ARNs use generated
+  # IDs rather than names, so this covers container services in this region
+  # (there's only the one).
+  statement {
+    actions   = ["lightsail:CreateContainerServiceDeployment"]
+    resources = ["arn:${local.partition}:lightsail:${var.region}:${local.account_id}:ContainerService/*"]
+  }
+  # Read-only status calls, which don't support resource-level permissions.
   statement {
     actions = [
-      "apprunner:StartDeployment",
-      "apprunner:DescribeService",
-      "apprunner:ListOperations",
+      "lightsail:GetContainerServices",
+      "lightsail:GetContainerServiceDeployments",
     ]
-    # By name, so the policy is valid before the service exists.
-    resources = ["arn:${local.partition}:apprunner:${var.region}:${local.account_id}:service/${var.site_repo}/*"]
+    resources = ["*"]
   }
 }
 
