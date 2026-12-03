@@ -16,10 +16,12 @@ site: it serves whatever folder its `STATIC_DIR` setting points at, here
 ```
 static/               # everything the browser gets (this is the site)
   index.html          # page shell: site name, hidden nav, intro text
-  pages/              # content of each page (about, projects, blog)
+  pages/              # content of the Projects and About pages
   css/site.css        # site styles: white fade-in, header, page panel, menu
   js/main.js          # loads the wasm, uploads to WebGL, render loop
   js/pages.js         # page navigation (#/about etc.)
+  js/blog/            # the blog: data loading, standard view, book view
+  css/book.css        # the book view
   js/radial.js        # the press-and-drag radial menu
   js/audio.js         # background nature sounds (streamed, crossfaded loop)
   js/terrain-worker.js# builds terrain rows in parallel Web Workers
@@ -32,12 +34,15 @@ scene/                # the landscape generator, compiled to WebAssembly
   src/noise.rs        # value / fractal / ridged noise
   src/lib.rs          # mesh, sun shadows, normals, grass, shoreline; exported to JS
   examples/           # native dev tools (timing, ASCII map, sea visibility, skyline)
+content/              # blog posts (Markdown), published to S3 separately: see Blog
+publisher/            # turns content/ into JSON, HTML and RSS feeds
 scripts/
   build-wasm.ps1      # builds scene/ and copies the .wasm into static/
+  preview-content.ps1 # builds content/ (drafts included) for local preview
   serve.ps1           # runs rust_http_server locally, serving static/
 Dockerfile            # the site as an image, built on the server image
-infra/                # Terraform: ECR, GitHub OIDC roles, Lightsail, Cloudflare DNS (see Deployment)
-.github/workflows/    # CI/CD: test, build the image, deploy to Lightsail
+infra/                # Terraform: ECR, GitHub OIDC roles, Lightsail, Cloudflare DNS, blog content (see Deployment)
+.github/workflows/    # CI/CD: deploy.yml (the site), publish-content.yml (blog posts)
 compose.yaml
 ```
 
@@ -250,7 +255,8 @@ Under the hood, pages are addressed by URL hash (`/#/about`), so links can be
 shared, the back button works, and the landscape never reloads. Hidden nav
 links keep the pages reachable by keyboard and screen readers.
 
-- **Edit content** in `static/pages/<name>.html`. These are plain HTML
+- **Edit content** in `static/pages/<name>.html` (the Blog is different: see
+  below). These are plain HTML
   fragments with no build step, so refresh to see changes.
 - **Change your name and intro** in `static/index.html` (the `<title>`,
   `.site-name` and `.hero` text).
@@ -262,6 +268,77 @@ links keep the pages reachable by keyboard and screen readers.
 The page opens on a white screen that fades away once the landscape has
 rendered. While a page panel is open, the landscape behind it renders at low
 resolution, since it's blurred anyway.
+
+## Blog
+
+Posts are written in Markdown in `content/`, and **published without
+redeploying the site**: pushing a post runs `publish-content.yml`, which builds
+the posts and uploads them to S3. The site fetches them from
+`https://content.bengermany.com` when a reader opens the blog. `deploy.yml`
+ignores pushes that only change `content/`.
+
+```
+content/<subject>/<post>.md ─► git push ─► publish-content.yml
+    publisher: Markdown ─► JSON + HTML + RSS ─► S3 (private) ─► CloudFront ─► content.<domain>
+reader on <domain> ─► the blog fetches content.<domain>/index.json, posts/...
+```
+
+### Writing a post
+
+1. Copy a template from `content/<subject>/` (each subject has one, marked
+   `draft = true`) to `content/<subject>/YYYY-MM-DD-your-slug.md`. The file
+   name gives the post's URL: `/#/blog/<subject>/your-slug`.
+2. Fill in the front matter between the `+++` lines:
+
+   ```toml
+   title = "On attention"
+   date = 2026-12-05
+   summary = "Shown in the post list and RSS feeds (optional: defaults to the opening)."
+   tags = ["stoicism"]          # optional
+   draft = true                 # optional: drafts are only shown in previews
+   # Book reviews can add: book = "Meditations", author = "Marcus Aurelius", rating = 4
+   ```
+
+3. Write the post in Markdown below it: headings, lists, quotes, code, tables,
+   footnotes. Raw HTML is shown as text, not run.
+4. **Images:** put them in a folder named like the post, next to it
+   (`content/philosophy/2026-12-05-on-attention/photo.jpg`), and use
+   `![caption](photo.jpg)`.
+5. **Preview** (drafts included): `./scripts/preview-content.ps1`, then
+   `./scripts/serve.ps1`, and open
+   `http://127.0.0.1:8080/?content=/content-local#/blog`.
+6. **Publish:** remove `draft = true`, commit and push to `main`. The post is
+   live within about a minute. Deleting a post (or making it a draft again)
+   and pushing removes it.
+
+A broken post fails the workflow with a list of every problem (unknown
+subject, bad date, duplicate slug, ...), and nothing is uploaded.
+
+### Subjects
+
+Subjects are listed in `content/subjects.toml` (name, description, accent
+colour, order). Each has its own section (`/#/blog/<subject>`) and RSS feed
+(`https://content.bengermany.com/feeds/<subject>.xml`); `/#/blog` shows them
+all, and `feeds/all.xml` follows everything. To add one, add a `[[subject]]`
+block and create its folder.
+
+### Two views
+
+Choosing Blog opens it **as a book**: posts are pages, and subjects are
+chapters. "Normal view" switches to a plain list in the side panel, and "Read
+as a book" switches back. The choice is remembered (in `localStorage`), and
+`?blog=normal` or `?blog=book` in a link forces one.
+
+### Setting up publishing (once)
+
+1. In `infra/terraform.tfvars`, set `enable_blog_content = true`, then
+   `terraform apply`. This creates the private bucket, the CloudFront
+   distribution, a certificate for `content.<domain>` and its DNS records
+   (the certificate takes a few minutes to validate).
+2. `terraform output github_actions_variables` now also lists
+   `CONTENT_BUCKET`, `CONTENT_DISTRIBUTION_ID` and `CONTENT_BASE_URL`. Add
+   them as repository variables of this repo.
+3. Run **Publish content** from the Actions tab (or push a post).
 
 ## Nature sounds
 

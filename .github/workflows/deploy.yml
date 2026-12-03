@@ -14,6 +14,11 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # Blog posts are published by publish-content.yml without redeploying the
+    # site, so pushes that only change posts don't trigger a deploy.
+    paths-ignore:
+      - "content/**"
+      - ".github/workflows/publish-content.yml"
   pull_request:
   workflow_dispatch:
 

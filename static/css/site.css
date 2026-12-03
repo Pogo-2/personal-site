@@ -65,7 +65,11 @@ body.ready .ui { opacity: 1; }
   font: 1.15rem/1 var(--serif);
   letter-spacing: 0.04em;
   text-decoration: none;
+  transition: opacity 0.3s, visibility 0.3s;
 }
+/* On the home view the hero already shows the name, so only show this
+   (as a way back home) while a page is open. */
+body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
 .site-header nav { display: flex; gap: clamp(1rem, 3vw, 2.2rem); }
 .site-header nav a {
   font-size: 0.82rem;
@@ -294,3 +298,112 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) {
   #fade, .ui, .panel, .hero { transition-duration: 0.01s; transition-delay: 0s; }
 }
+
+/* ---------------------------------------------------- blog: standard view --- */
+.blog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.blog-head h1 { margin-bottom: 1rem; }
+.view-toggle {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  /* Leaves room for the panel's close button in the top-right corner. */
+  margin: 0.4rem 3.4rem 0 0;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-soft);
+  font: 0.8rem/1 var(--sans);
+  cursor: pointer;
+}
+.view-toggle:hover { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
+/* On a post, the toggle sits beside the close button area, above the article. */
+.view-toggle.floating { float: right; margin: 0 3.4rem 0.5rem 1rem; }
+
+.subject-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; }
+.subject-tabs a {
+  --subject: var(--accent);
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.subject-tabs a:hover { color: var(--ink); border-color: var(--subject); }
+.subject-tabs a[aria-current] {
+  color: #10201a;
+  background: var(--subject);
+  border-color: var(--subject);
+}
+.subject-tabs .count { font-size: 0.75em; opacity: 0.7; }
+
+.subject-intro { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.rss {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.post-card { border-left: 3px solid var(--subject, var(--accent)); }
+.post-card h2 a { color: var(--ink); text-decoration: none; }
+.post-card h2 a:hover { text-decoration: underline; text-decoration-color: var(--subject); }
+.post-card .meta { margin: 0 0 0.3rem; }
+.subject-chip { color: var(--subject, var(--accent)); font-weight: 600; }
+.draft {
+  padding: 0 0.35rem;
+  border-radius: 3px;
+  background: #e7c6a6;
+  color: #3a2a10;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.book-line { margin: 0.1rem 0 0.4rem; font-size: 0.9rem; }
+.stars { color: #e7c96a; letter-spacing: 0.08em; white-space: nowrap; }
+.empty, .blog-loading { color: var(--ink-faint); font-style: italic; }
+.text-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* A post. */
+.crumbs { margin: 0 0 0.8rem; font-size: 0.9rem; }
+.crumbs a { text-decoration: none; color: var(--subject, var(--accent)) !important; }
+.post-head h1 { margin: 0.2rem 0 0.8rem; }
+.post-head .meta { margin: 0; }
+.book-info {
+  margin: 0 0 1.2rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--subject, var(--accent));
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 0 6px 6px 0;
+}
+.book-info .book-title { font-family: var(--serif); font-size: 1.1rem; font-style: italic; color: var(--ink); }
+
+.post-body { font: 1.02rem/1.75 var(--serif); color: var(--ink-soft); overflow-wrap: break-word; }
+.post-body p, .post-body li { font: inherit; }
+.post-body h2 { margin: 2rem 0 0.5rem; font-size: 1.45rem; color: var(--ink); }
+.post-body h3 { margin: 1.6rem 0 0.4rem; font: 600 1.1rem/1.3 var(--sans); color: var(--ink); }
+.post-body blockquote {
+  margin: 1.2rem 0;
+  padding: 0.2rem 0 0.2rem 1rem;
+  border-left: 3px solid var(--subject, var(--accent));
+  font-style: italic;
+}
+.post-body img { max-width: 100%; height: auto; border-radius: 6px; }
+.post-body code { font: 0.88em/1.4 ui-monospace, 'Cascadia Code', Consolas, monospace; background: rgba(255, 255, 255, 0.08); padding: 0.1em 0.3em; border-radius: 3px; }
+.post-body pre { overflow-x: auto; padding: 0.9rem 1rem; border-radius: 6px; background: rgba(0, 0, 0, 0.35); }
+.post-body pre code { background: none; padding: 0; font-size: 0.85rem; }
+.post-body table { width: 100%; border-collapse: collapse; font: 0.9rem/1.4 var(--sans); }
+.post-body th, .post-body td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--glass-edge); text-align: left; }
+.post-body hr { border: 0; border-top: 1px solid var(--glass-edge); margin: 2rem 0; }
+.post-body .footnote-definition { font-size: 0.88rem; }
+
+.post-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--glass-edge); }
+.post-nav a { max-width: 48%; text-decoration: none; color: var(--ink) !important; font-family: var(--serif); }
+.post-nav a:last-child { text-align: right; }
+.post-nav a span { display: block; font: 0.72rem/1.6 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }

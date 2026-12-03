@@ -17,6 +17,8 @@ RUN rustup target add wasm32-unknown-unknown
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY scene ./scene
+# publisher isn't built here, but cargo needs every workspace member present.
+COPY publisher ./publisher
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked -p scene --target wasm32-unknown-unknown \

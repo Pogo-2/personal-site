@@ -12,3 +12,6 @@ static/scene.wasm
 infra/
 .github/
 .env.*
+# Blog posts are published to S3, not baked into the image.
+content/
+static/content-local/

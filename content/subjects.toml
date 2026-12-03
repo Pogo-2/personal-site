@@ -1,0 +1,37 @@
+# The blog's subjects. Each one is its own section of the blog
+# (/#/blog/<slug>) with its own RSS feed (feeds/<slug>.xml), and a folder of
+# posts here: content/<slug>/. To add a subject, add a [[subject]] block and
+# create its folder.
+
+[site]
+title = "Ben Germany"
+link = "https://bengermany.com"
+description = "Writing on philosophy, current events, technology and books."
+
+[[subject]]
+slug = "philosophy"
+name = "Philosophy"
+description = "Ideas, outlooks and ways of living."
+color = "#c9a6e7"
+order = 1
+
+[[subject]]
+slug = "current-events"
+name = "Current events"
+description = "Thoughts on what's happening in the world."
+color = "#e7c6a6"
+order = 2
+
+[[subject]]
+slug = "technology"
+name = "Technology"
+description = "Write-ups of things I've built and learned."
+color = "#a6d4e7"
+order = 3
+
+[[subject]]
+slug = "book-reviews"
+name = "Book reviews"
+description = "Books I've read, and what I made of them."
+color = "#cfe7a6"
+order = 4

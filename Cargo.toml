@@ -1,5 +1,5 @@
 [workspace]
-members = ["scene"]
+members = ["scene", "publisher"]
 resolver = "3"
 
 # Small, fast wasm: optimise across crate boundaries in release builds.

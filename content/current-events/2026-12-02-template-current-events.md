@@ -1,0 +1,13 @@
++++
+# TEMPLATE: see content/philosophy/ for how posts work.
+title = "A current events post"
+date = 2026-12-02
+summary = "Shown in the list and feeds."
+draft = true
++++
+Opening paragraph.
+
+Images go in a folder named like the post (without `.md`), next to it, and
+are referenced by file name:
+
+    ![A caption](photo.jpg)

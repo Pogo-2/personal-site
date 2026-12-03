@@ -33,5 +33,11 @@ scale = 1
 # Cloudflare SSL/TLS set to Full (strict).
 # cloudflare_proxied = false
 
+# ---- Blog content (needs domain_name) -------------------------------------------
+# Private S3 bucket + CloudFront at content.<domain_name> for blog posts
+# (see README, Blog).
+# enable_blog_content = true
+# content_subdomain = "content"
+
 # The PostHog token for server logs isn't set here: add it as the GitHub
 # secret POSTHOG_PROJECT_TOKEN and the deploy workflow passes it to the server.

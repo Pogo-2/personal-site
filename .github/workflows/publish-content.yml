@@ -1,0 +1,120 @@
+# Publish blog posts: build content/ into JSON, HTML and RSS, upload it to the
+# content bucket, and refresh the CDN. The site itself is NOT rebuilt or
+# redeployed (deploy.yml ignores content-only pushes).
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables),
+# printed by `terraform output github_actions_variables` in infra/:
+#   AWS_REGION, AWS_SITE_ROLE_ARN   (shared with the Deploy workflow)
+#   CONTENT_BUCKET                  S3 bucket the posts are uploaded to
+#   CONTENT_DISTRIBUTION_ID         CloudFront distribution in front of it
+#   CONTENT_BASE_URL                e.g. https://content.bengermany.com
+name: Publish content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "publisher/**"
+      - ".github/workflows/publish-content.yml"
+  pull_request:
+    paths:
+      - "content/**"
+      - "publisher/**"
+  workflow_dispatch:
+
+# Publishes run one at a time, in order.
+concurrency:
+  group: publish-content
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build posts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test the publisher
+        run: cargo test -p publisher
+
+      # Fails with a list of every problem (bad front matter, unknown subject,
+      # duplicate slug, ...) so a broken post never reaches the site.
+      - name: Build the blog
+        env:
+          BASE_URL: ${{ vars.CONTENT_BASE_URL || 'https://content.example.invalid' }}
+        run: cargo run --release -p publisher -- content out --base-url "$BASE_URL"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blog
+          path: out/
+          include-hidden-files: true
+          retention-days: 7
+
+  publish:
+    name: Upload and refresh
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # to request the OIDC token for AWS
+    steps:
+      - name: Check configuration
+        env:
+          BUCKET: ${{ vars.CONTENT_BUCKET }}
+          DISTRIBUTION: ${{ vars.CONTENT_DISTRIBUTION_ID }}
+          BASE_URL: ${{ vars.CONTENT_BASE_URL }}
+        run: |
+          if [ -z "$BUCKET" ] || [ -z "$DISTRIBUTION" ] || [ -z "$BASE_URL" ]; then
+            echo "::error::Set CONTENT_BUCKET, CONTENT_DISTRIBUTION_ID and CONTENT_BASE_URL (see README, Blog)."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: blog
+          path: out
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Two passes, so each kind of file gets a fitting cache lifetime:
+      #  - JSON and feeds change with every post: cached for a minute.
+      #  - Images and other assets rarely change: cached for a day.
+      # --delete removes posts that were deleted or turned back into drafts.
+      - name: Upload to S3
+        env:
+          BUCKET: ${{ vars.CONTENT_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 sync out/ "s3://$BUCKET/" --delete --exclude "assets/*" --exclude ".publisher-output" \
+            --cache-control "public, max-age=60"
+          aws s3 sync out/assets/ "s3://$BUCKET/assets/" --delete \
+            --cache-control "public, max-age=86400"
+          # Feeds should be served as RSS.
+          aws s3 cp out/feeds/ "s3://$BUCKET/feeds/" --recursive \
+            --content-type "application/rss+xml; charset=utf-8" --cache-control "public, max-age=60"
+
+      - name: Refresh the CDN
+        env:
+          DISTRIBUTION: ${{ vars.CONTENT_DISTRIBUTION_ID }}
+          BASE_URL: ${{ vars.CONTENT_BASE_URL }}
+        run: |
+          set -euo pipefail
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" \
+            --query Invalidation.Id --output text)
+          echo "Invalidation $id started; new posts are live within about a minute."
+          posts=$(jq '.posts | length' out/index.json)
+          echo "### Published $posts post(s) to $BASE_URL" >> "$GITHUB_STEP_SUMMARY"

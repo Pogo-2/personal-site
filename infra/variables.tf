@@ -84,3 +84,17 @@ variable "cloudflare_proxied" {
   type        = bool
   default     = false
 }
+
+# ---- Blog content (content.tf) ---------------------------------------------------
+
+variable "enable_blog_content" {
+  description = "Create the blog's content bucket and CDN (content.<domain_name>). Needs create_service and domain_name."
+  type        = bool
+  default     = false
+}
+
+variable "content_subdomain" {
+  description = "Subdomain that serves the blog content."
+  type        = string
+  default     = "content"
+}

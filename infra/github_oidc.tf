@@ -135,6 +135,30 @@ data "aws_iam_policy_document" "site_deployer" {
     ]
     resources = ["*"]
   }
+
+  # Publishing blog posts (publish-content.yml): upload to the content bucket
+  # and refresh the CDN.
+  dynamic "statement" {
+    for_each = local.use_content ? [1] : []
+    content {
+      actions   = ["s3:ListBucket"]
+      resources = [aws_s3_bucket.content[0].arn]
+    }
+  }
+  dynamic "statement" {
+    for_each = local.use_content ? [1] : []
+    content {
+      actions   = ["s3:PutObject", "s3:DeleteObject"]
+      resources = ["${aws_s3_bucket.content[0].arn}/*"]
+    }
+  }
+  dynamic "statement" {
+    for_each = local.use_content ? [1] : []
+    content {
+      actions   = ["cloudfront:CreateInvalidation"]
+      resources = [aws_cloudfront_distribution.content[0].arn]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "site_deployer" {

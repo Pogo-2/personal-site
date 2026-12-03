@@ -37,6 +37,19 @@ output "site_urls" {
   value       = local.attach_domain ? [for h in local.site_hostnames : "https://${h}"] : []
 }
 
+output "content_url" {
+  description = "Where the blog content is served (once enable_blog_content = true)."
+  value       = local.use_content ? "https://${local.content_host}" : null
+}
+
+output "content_bucket" {
+  value = local.use_content ? aws_s3_bucket.content[0].bucket : null
+}
+
+output "content_distribution_id" {
+  value = local.use_content ? aws_cloudfront_distribution.content[0].id : null
+}
+
 output "github_actions_variables" {
   description = "Repository variables to set in GitHub (Settings > Secrets and variables > Actions > Variables)."
   value = {
@@ -45,9 +58,12 @@ output "github_actions_variables" {
       AWS_SERVER_ROLE_ARN = aws_iam_role.github["server"].arn
     }
     "${var.github_owner}/${var.site_repo}" = {
-      AWS_REGION             = var.region
-      AWS_SITE_ROLE_ARN      = aws_iam_role.github["site"].arn
-      LIGHTSAIL_SERVICE_NAME = var.create_service ? aws_lightsail_container_service.site[0].name : "(set after create_service = true)"
+      AWS_REGION              = var.region
+      AWS_SITE_ROLE_ARN       = aws_iam_role.github["site"].arn
+      LIGHTSAIL_SERVICE_NAME  = var.create_service ? aws_lightsail_container_service.site[0].name : "(set after create_service = true)"
+      CONTENT_BUCKET          = local.use_content ? aws_s3_bucket.content[0].bucket : "(set after enable_blog_content = true)"
+      CONTENT_DISTRIBUTION_ID = local.use_content ? aws_cloudfront_distribution.content[0].id : "(set after enable_blog_content = true)"
+      CONTENT_BASE_URL        = local.use_content ? "https://${local.content_host}" : "(set after enable_blog_content = true)"
     }
   }
 }

@@ -28,6 +28,19 @@ provider "aws" {
   }
 }
 
+# CloudFront only accepts certificates from us-east-1, whatever var.region is.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project   = var.site_repo
+      ManagedBy = "terraform"
+    }
+  }
+}
+
 # DNS for the custom domain (domain.tf). The token only needs DNS edit and
 # zone read on the one zone; see README, Custom domain. Falls back to the
 # CLOUDFLARE_API_TOKEN environment variable when not set in terraform.tfvars.
