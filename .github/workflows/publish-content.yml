@@ -99,6 +99,9 @@ jobs:
           BUCKET: ${{ vars.CONTENT_BUCKET }}
         run: |
           set -euo pipefail
+          # No post has images yet: there's no assets folder. An empty one
+          # still lets --delete clear out images of removed posts.
+          mkdir -p out/assets
           aws s3 sync out/ "s3://$BUCKET/" --delete --exclude "assets/*" --exclude ".publisher-output" \
             --cache-control "public, max-age=60"
           aws s3 sync out/assets/ "s3://$BUCKET/assets/" --delete \
