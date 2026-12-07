@@ -95,6 +95,9 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Also opened
 
+- #44 a real 404 page, served by Pogo-2/rust_http_server#6 (stacked on #5, which is stacked on #4: merge #4, then #5, then #6)
+- #45 draft post "Making my voice chat app quantum-safe" (`draft = true`; publish after VoiceChat#1 merges)
+
 - #41 gzip copies at build time (needs a Docker build check), with Pogo-2/rust_http_server#5 serving them (stacked on #4, ETags/304s). First visit goes from 225 KB to 78 KB
 - #40 the blog lists only subjects that have posts
 - Pogo-2/VoiceChat#2: caps control-message size (the relay could be made to allocate 4 GiB)
@@ -107,6 +110,12 @@ Recruiters often open links on their phones. So far the site has been checked on
 - Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
 
 ## Needs Ben
+
+- [ ] **Merge order for tonight's PRs:**
+  - personal-site: #35 (release), then #41 (gzip at build time; check a Docker build)
+  - rust_http_server: #4, then #5, then #6
+  - VoiceChat: #1 (post-quantum; breaking protocol change), #2 (message size cap)
+- [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
 - [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
 
