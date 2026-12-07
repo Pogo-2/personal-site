@@ -81,7 +81,7 @@ grass. `?quality=low|medium|high` overrides it.
 
 ## Results
 
-| | Before | After |
+| Measure | Before | After |
 |---|---|---|
 | Frame rate, 3152×1616 (uncapped) | 41 fps | 280 fps |
 | Time to first frame | 3.3 s | 1.4 s |

@@ -41,13 +41,13 @@
     .skills { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.9rem; margin: 0; }
     .skills dt { font-weight: 600; }
     .skills dd { margin: 0; }
-    .screen-only { margin: 0 0 1.4rem; font-size: 10pt; }
+    .screen-only { display: block; margin: 0 0 1.4rem; font-size: 10pt; }
     .screen-only a { color: var(--accent); }
     @media print { .screen-only { display: none; } body { padding: 0; max-width: none; } }
   </style>
 </head>
 <body>
-  <p class="screen-only"><a href="/">← bengermany.com</a> · <a href="/resume/Benjamin-Germany-Resume.pdf" download>Download PDF</a></p>
+  <nav class="screen-only" aria-label="Site"><a href="/">← bengermany.com</a> · <a href="/resume/Benjamin-Germany-Resume.pdf" download>Download PDF</a></nav>
 
   <main>
   <header>
