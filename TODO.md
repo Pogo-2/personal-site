@@ -39,7 +39,11 @@ How it's used:
   - Rust options: the `ml-kem` crate (RustCrypto) or `aws-lc-rs`. Check that `rustls`/Quinn use the `X25519MLKEM768` TLS group for the QUIC transport (rustls supports it with `aws-lc-rs`).
   - Add a test proving that a recipient without the ML-KEM key cannot open a sealed sender key, and a protocol version bump.
   - Afterwards: write it up as a blog post and add "post-quantum" to the project card.
-- [ ] **Site: post-quantum TLS check.** Confirm what bengermany.com and content.bengermany.com negotiate: CloudFront and Cloudflare support hybrid `X25519MLKEM768`; check the Lightsail endpoint. Document the result (and fix it where configurable).
+- [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
+  - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
+  - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
+  - **Fix (Ben, about 5 minutes, no code):** in Cloudflare set **SSL/TLS → Full (strict)**, then set `cloudflare_proxied = true` in `infra/terraform.tfvars` and `terraform apply`. Cloudflare's edge then serves TLS 1.3 with hybrid post-quantum key exchange, plus caching. The steps are already in README → Custom domain.
+  - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
 
 ## P2: later
 
@@ -52,6 +56,8 @@ How it's used:
 - Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
 
 ## Needs Ben
+
+- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
 
 - [ ] Review and merge PRs into `develop`, then merge `develop` into `main` to deploy (#1–#4 merged into develop)
 - [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
