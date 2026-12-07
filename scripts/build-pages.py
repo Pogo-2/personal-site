@@ -155,7 +155,8 @@ def json_ld(data):
 
 
 def build_blog(blog_dir, titles):
-    """Plain pages for each published post and a list of them. Returns their URL paths."""
+    """Plain pages for each published post and a list of them. Returns
+    (URL path, last-modified date) for each, for the sitemap."""
     blog_dir = pathlib.Path(blog_dir)
     index = json.loads(read(blog_dir / "index.json"))
     subjects = {s["slug"]: s for s in json.loads(read(blog_dir / "subjects.json")).get("subjects", [])} \
@@ -207,7 +208,7 @@ def build_blog(blog_dir, titles):
         out.write_text(shell(title=post["title"], description=post["summary"], path=path, body=body,
                              current="blog", interactive=f"#/blog/{post['subject']}/{post['slug']}",
                              titles=titles, og_type="article", head_extra=head), encoding="utf-8")
-        paths.append(path)
+        paths.append((path, post["date"]))
 
     items = "\n".join(
         f"""  <li class="card">
@@ -224,7 +225,8 @@ def build_blog(blog_dir, titles):
     (out_root / "index.html").write_text(
         shell(title="Blog", description="Writing by Ben Germany on software, technology and more.", path="/blog/",
               body=body, current="blog", interactive="#/blog", titles=titles), encoding="utf-8")
-    return ["/blog/"] + paths
+    newest = max((date for _, date in paths), default=None)
+    return [("/blog/", newest)] + paths
 
 
 def main():
@@ -253,8 +255,12 @@ def main():
         out = STATIC / name / "index.html"
         out.write_text(render(name, titles[name], fragment, set(fragments), titles), encoding="utf-8")
 
-    urls = ["/"] + [f"/{n}/" for n in titles if n != "blog" and (STATIC / n / "index.html").exists()] + blog_paths
-    sitemap = "\n".join(f"  <url><loc>{SITE}{u}</loc></url>" for u in urls)
+    # (path, last-modified date or None): posts carry their publish date.
+    pages = [f"/{n}/" for n in titles if n != "blog" and (STATIC / n / "index.html").exists()]
+    urls = [("/", None)] + [(p, None) for p in pages] + blog_paths
+    sitemap = "\n".join(
+        f"  <url><loc>{SITE}{u}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>"
+        for u, d in urls)
     (STATIC / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
