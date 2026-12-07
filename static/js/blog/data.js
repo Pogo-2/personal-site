@@ -41,6 +41,13 @@ function getJson(path) {
 /** Subjects in display order: {slug, name, description, color, count, feed}. */
 export const loadSubjects = () => getJson('subjects.json').then((d) => d.subjects);
 
+/**
+ * The subjects to list: only those with posts, so a new blog doesn't show a
+ * row of empty sections. (If nothing is published yet, all of them, so the
+ * empty state still has its context.) Linking to an empty subject still works.
+ */
+export const listedSubjects = (subjects) => (subjects.some((s) => s.count > 0) ? subjects.filter((s) => s.count > 0) : subjects);
+
 /** Every post's metadata, newest first. */
 export const loadIndex = () => getJson('index.json').then((d) => d.posts);
 
