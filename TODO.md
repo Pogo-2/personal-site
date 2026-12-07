@@ -53,7 +53,8 @@ How it's used:
 
 ## Needs Ben
 
-- [ ] Review and merge PRs (merging to main deploys the site)
+- [ ] Review and merge PRs into `develop`, then merge `develop` into `main` to deploy (#1–#4 merged into develop)
+- [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
 - [ ] Merge `fix/remove-test-post`, and check that publish-content ran
 - [ ] Confirm availability wording: contract type (1099 / C2C / W-2 contract), remote vs on-site, start date, hours
 - [ ] Rates: list them, or leave them off (currently off)
