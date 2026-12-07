@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ben Germany · Resume</title>
+  <meta name="description" content="Resume of Ben Germany, Senior Backend Engineer: Python, C#/.NET, APIs, integrations and workflow automation.">
+  <!-- The printable resume. Benjamin-Germany-Resume.pdf beside this file is
+       printed from it: run scripts/build-resume.ps1 after editing.
+       Never add a phone number: this page is public. -->
+  <style>
+    @page { size: Letter; margin: 0.55in 0.6in; }
+    :root { --ink: #1b2420; --soft: #4a5550; --rule: #c9d3cd; --accent: #2f6b3a; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 8.5in;
+      padding: 2.2rem 2rem 3rem;
+      color: var(--ink);
+      background: #fff;
+      font: 10.5pt/1.45 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+    h1 { margin: 0; font: 600 24pt/1.1 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; letter-spacing: 0.01em; }
+    .title { margin: 0.15rem 0 0.35rem; font-size: 12pt; font-weight: 600; color: var(--accent); }
+    .contact { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; color: var(--soft); font-size: 9.5pt; }
+    .contact a { color: inherit; text-decoration: none; }
+    h2 {
+      margin: 1.1rem 0 0.4rem;
+      padding-bottom: 0.15rem;
+      border-bottom: 1px solid var(--rule);
+      font-size: 10pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent);
+    }
+    p { margin: 0.3rem 0; }
+    .job { margin-top: 0.6rem; break-inside: avoid; }
+    .job-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+    .job-head h3 { margin: 0; font-size: 11pt; }
+    .dates { color: var(--soft); font-size: 9.5pt; white-space: nowrap; }
+    .role { margin: 0.05rem 0 0.15rem; font-style: italic; color: var(--soft); }
+    ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+    li { margin: 0.12rem 0; }
+    .skills { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.9rem; margin: 0; }
+    .skills dt { font-weight: 600; }
+    .skills dd { margin: 0; }
+    .screen-only { margin: 0 0 1.4rem; font-size: 10pt; }
+    .screen-only a { color: var(--accent); }
+    @media print { .screen-only { display: none; } body { padding: 0; max-width: none; } }
+  </style>
+</head>
+<body>
+  <p class="screen-only"><a href="/">← bengermany.com</a> · <a href="/resume/Benjamin-Germany-Resume.pdf" download>Download PDF</a></p>
+
+  <main>
+  <header>
+    <h1>Benjamin Germany</h1>
+    <p class="title">Senior Backend Engineer</p>
+    <ul class="contact">
+      <li>Dallas, Texas</li>
+      <li><a href="mailto:germanyben64@gmail.com">germanyben64@gmail.com</a></li>
+      <li><a href="https://bengermany.com">bengermany.com</a></li>
+      <li><a href="https://www.linkedin.com/in/ben-germany/">linkedin.com/in/ben-germany</a></li>
+      <li><a href="https://github.com/Pogo-2">github.com/Pogo-2</a></li>
+    </ul>
+  </header>
+
+  <p style="margin-top:0.8rem">
+    Backend engineer with seven years of experience designing and shipping APIs,
+    integrations and workflow automation. Led delivery across three teams, from
+    gathering stakeholder requirements and making architecture decisions to
+    releasing and supporting production services. Deepest experience in Python
+    and C#/.NET.
+  </p>
+
+  <h2>Technical skills</h2>
+  <dl class="skills">
+    <dt>Languages</dt><dd>Python, C#, SQL, TypeScript</dd>
+    <dt>Backend</dt><dd>FastAPI, Django, ASP.NET Core, REST APIs, SQLAlchemy, Pydantic</dd>
+    <dt>Data and infrastructure</dt><dd>PostgreSQL, SQL Server, Azure (AKS, Service Bus), Docker, Kubernetes</dd>
+  </dl>
+
+  <h2>Professional experience</h2>
+  <section class="job">
+    <div class="job-head"><h3>Rocktop Technologies</h3><span class="dates">July 2024 – Present</span></div>
+    <p class="role">Software Engineer</p>
+    <ul>
+      <li>Owned delivery of six applications and features across three teams, from stakeholder discovery and system design through release and production support.</li>
+      <li>Led adoption of domain-driven design, defining shared domain models and service boundaries for new features.</li>
+      <li>Built Python/FastAPI services for document data extraction, cutting manual review time by more than 80%.</li>
+      <li>Architected five microservices that normalized requests across OpenAI, Gemini, and Anthropic, with load balancing and failover during provider outages.</li>
+    </ul>
+  </section>
+  <section class="job">
+    <div class="job-head"><h3>Nextlink Internet</h3><span class="dates">2019 – July 2024</span></div>
+    <p class="role">Software Developer and Scrum Master / Team Lead</p>
+    <ul>
+      <li>Built a Python platform that monitored 400 wireless internet towers using on-demand scans and scheduled polling.</li>
+      <li>Built a C# routing engine that assigned jobs and optimized routes for approximately 275 field technicians as the company expanded to six states.</li>
+      <li>Led a five-engineer team while continuing hands-on backend development.</li>
+    </ul>
+  </section>
+
+  <h2>Independent project</h2>
+  <section class="job">
+    <div class="job-head"><h3>Residential Appraisal Automation</h3></div>
+    <ul>
+      <li>Worked with business owners to define the problem and recruited two engineers to deliver an MVP in about one month. Defined the domain model and APIs for a Django backend later migrated to FastAPI.</li>
+    </ul>
+  </section>
+
+  <h2>Professional development</h2>
+  <p>MIT Applied Data Science Program: Leveraging AI for Effective Decision-Making</p>
+  </main>
+</body>
+</html>

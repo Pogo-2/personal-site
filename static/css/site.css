@@ -226,6 +226,11 @@ body.panel-open .hero .cta { pointer-events: none; }
 .panel-body .lede { font-size: 1.1rem; color: var(--ink); }
 .panel-body .meta { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
 
+/* Resume page. */
+.glance { padding-left: 1.2rem; }
+.glance li { margin: 0.45rem 0; }
+.contact-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 0; list-style: none; }
+
 .cards { display: grid; gap: 1rem; margin-top: 1.5rem; }
 .card {
   padding: 1.1rem 1.2rem;
