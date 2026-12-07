@@ -29,7 +29,7 @@ How it's used:
 - [x] Show text sooner after load (#14); header and hero contrast scrims (#3)
 - [x] Accessibility: axe audit, with the closed panel made inert and controls put in landmarks (#20); resume `main` landmark (#5)
 - [x] First mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11); see **Mobile device compatibility** for the rest
-- [ ] Contact: copy-email button, `mailto` with a subject
+- [x] Contact: copy-email buttons on About and Resume, `mailto` with a subject, tagged per company by `?for=` (#42)
 - [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
 - [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
 - [ ] Analytics on call-to-action clicks (resume download, contact)
@@ -63,11 +63,11 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
 - [x] **Landscape orientation** on phones (#38: compact hero under 30rem tall; the hero now clears the header by 66–93 px): the hero shouldn't overflow, and the panel and book should be usable.
 - [x] **Blog book view on phones** (checked at 390×844: fits, 44 px controls, toolbar works since #30): swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
-- [ ] **Resume PDF on phones**: opens inline (needs Pogo-2/rust_http_server#1 for `application/pdf`).
+- [ ] **Resume PDF on phones**: served as `application/pdf` since rust_http_server#1; still to check on a real phone that it opens inline.
 
 ## Post-quantum encryption
 
-- [ ] **VoiceChat: hybrid post-quantum key exchange.** PR opened: Pogo-2/VoiceChat#1, which **needs Ben's review** (it's a breaking protocol change).
+- [x] **VoiceChat: hybrid post-quantum key exchange.** Merged (Pogo-2/VoiceChat#1).
   - Sender keys are sealed with X25519 + ML-KEM-768 (FIPS 203, RustCrypto `ml-kem`), combined X-Wing style. Only the hybrid format is accepted, so there's no downgrade.
   - 7 tests: round trip, only the recipient can unseal, tampering with either half fails, the classical-only format is rejected.
   - Still to do: the QUIC `X25519MLKEM768` TLS group (needs rustls `aws-lc-rs`), and ML-DSA signatures once `KeyDistribute` is signed.
@@ -83,8 +83,8 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] Rust listed among Ben's languages across the site, resume, PDF and profile copy (#25)
 - [ ] Real-device mobile pass (iPhone Safari, Android Chrome)
 
-- [ ] `test-env.ps1`: also run `build-pages.py` once #16 and #19 are both in
-- [ ] Copy-email button and `mailto` subject on every contact link
+- [x] `test-env.ps1` runs `build-pages.py`
+- [x] Copy-email button and `mailto` subject on every contact link
 - [ ] Lighthouse/axe run on the merged site; fix anything below 90
 
 ## P2: later
@@ -111,21 +111,19 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Needs Ben
 
-- [ ] **Merge order for tonight's PRs:**
-  - personal-site: #35 (release), then #41 (gzip at build time; check a Docker build)
-  - rust_http_server: #4, then #5, then #6
-  - VoiceChat: #1 (post-quantum; breaking protocol change), #2 (message size cap)
+- [x] Overnight PRs merged 2026-12-07 (personal-site #35, #41; rust_http_server #4; VoiceChat #1)
+- [ ] **Merge Pogo-2/rust_http_server#7.** #5 (gzip) and #6 (404 page) were merged into their stacked parent branches, not `main`, so production serves neither yet. #7 lands both; then redeploy the site to pick up the new server image
+- [ ] Merge Pogo-2/VoiceChat#2 (control-message size cap)
+- [ ] Publish the post-quantum post (`content/technology/2026-12-08-post-quantum-voice-chat.md`, set `draft = false`) now that VoiceChat#1 is in
+- [ ] Deploy once so the `POSTHOG_PROJECT_TOKEN` secret (set 2026-12-07) reaches the server: merge a release, or `gh workflow run deploy.yml --ref main`
 - [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
 - [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
 
 - [x] Release #23 (develop → main) deployed 2026-12-07: all pages, `/about/` etc., the PDF, the sitemap and the security headers are live
-- [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
-- [ ] Merge `fix/remove-test-post`, and check that publish-content ran
 - [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
 - [ ] Rates: list them, or leave them off (currently off)
 - [ ] Recommendations or quotes for testimonials; a headshot if wanted
-- [ ] Publish the draft blog posts when ready. The blog is currently **empty** ("Nothing published yet"), so publishing them gives recruiters something to read. rust_http_server#2 is now deployed, so both posts are accurate
 - [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos (copy ready in `docs/profiles.md`)
 - [ ] LinkedIn: align the headline and About section with the site's messaging (copy ready in `docs/profiles.md`)
 - [x] VoiceChat: crates renamed to `voicechat-*` throughout history and force-pushed; description added; linked from Projects (#22)
