@@ -244,6 +244,23 @@ body.panel-open .hero .cta { pointer-events: none; }
   color: var(--accent);
 }
 
+/* Experience and resume entries. */
+.entry { margin-top: 1.8rem; }
+.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.entry-head h2 { margin: 0; }
+.entry-head .dates { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--ink-faint); }
+.entry-role { margin: 0.1rem 0 0.3rem; font-style: italic; }
+.entry ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.entry li { margin: 0.3rem 0; }
+.panel-body strong { color: var(--ink); font-weight: 600; }
+.skills { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.6rem 0 0; }
+.skills dt { color: var(--ink); font-weight: 600; font-size: 0.92rem; }
+.skills dd { margin: 0; color: var(--ink-soft); }
+@media (max-width: 30rem) { .skills { grid-template-columns: 1fr; } .skills dd { margin-bottom: 0.5rem; } }
+.page-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2.2rem; }
+.panel-body .page-cta a { color: var(--ink); }
+.panel-body .page-cta a.primary { color: #10201a; }
+
 /* --------------------------------------------------------- radial menu --- */
 #scene { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
 
