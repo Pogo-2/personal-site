@@ -39,14 +39,15 @@ a { color: inherit; }
   background: #fff;
   display: grid;
   place-items: center;
-  transition: opacity 2.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 body.ready #fade { opacity: 0; pointer-events: none; }
 #fade .message { color: #3a4a42; font: 15px/1.5 var(--serif); max-width: 32em; text-align: center; padding: 0 1.5em; }
 #fade.error { opacity: 1 !important; pointer-events: auto; }
 
-/* The header and intro appear once the scene has mostly faded in. */
-.ui { opacity: 0; transition: opacity 1.6s ease 1.4s; }
+/* The header and intro appear as the scene fades in: quickly, since for
+   most visitors the text is the point. */
+.ui { opacity: 0; transition: opacity 0.9s ease 0.4s; }
 body.ready .ui { opacity: 1; }
 
 /* -------------------------------------------------------------- header --- */
