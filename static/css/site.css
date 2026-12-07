@@ -391,6 +391,35 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
   .hero .dot { animation: none; }
 }
 
+/* ------------------------------------------ plain copies of the pages --- */
+/* /experience/, /projects/, ... built by scripts/build-pages.py for search
+   engines and link previews: the same content, as an ordinary scrolling page. */
+html:has(body.static-page),
+body.static-page { height: auto; overflow: auto; }
+body.static-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #24382f 0%, #142820 40%, #0f1f19 100%) fixed;
+}
+body.static-page .site-name { opacity: 1; visibility: visible; display: inline; }
+.static-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.4rem clamp(1.2rem, 4vw, 2rem);
+}
+.static-body { max-width: 42rem; margin: 0 auto; padding: 1.5rem clamp(1.2rem, 4vw, 2rem) 2rem; }
+.static-footer {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.2rem, 4vw, 2rem) 3rem;
+  font-size: 0.9rem;
+}
+.static-footer a { color: var(--accent); }
+
 /* ---------------------------------------------------- blog: standard view --- */
 .blog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .blog-head h1 { margin-bottom: 1rem; }
