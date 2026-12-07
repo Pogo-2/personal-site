@@ -235,6 +235,12 @@ body.menu-used .menu-hint, body.panel-open .menu-hint { opacity: 0; transition-d
 .radial .stick { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(207, 231, 166, 0.8)); }
 body.menu-open, body.menu-open #scene { cursor: grabbing; }
 
+/* -------------------------------------------------------- hire me page --- */
+.cards.services { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.steps { padding-left: 1.3rem; }
+.steps li { margin: 0.55rem 0; }
+.steps strong { color: var(--ink); }
+
 /* -------------------------------------------------------- sound toggle --- */
 .sound-control {
   position: fixed;
