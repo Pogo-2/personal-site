@@ -90,10 +90,14 @@ Recruiters often open links on their phones. So far the site has been checked on
 ## P2: later
 
 - [ ] Testimonials section (needs quotes)
-- [ ] Per-company hero variants (`?for=<company>`)
+- [x] Per-company links: `?for=<company>` (#42). Use `https://bengermany.com/?for=CompanyName` in applications
 - [ ] Uses / now page
 
 ## Also opened
+
+- #41 gzip copies at build time (needs a Docker build check), with Pogo-2/rust_http_server#5 serving them (stacked on #4, ETags/304s). First visit goes from 225 KB to 78 KB
+- #40 the blog lists only subjects that have posts
+- Pogo-2/VoiceChat#2: caps control-message size (the relay could be made to allocate 4 GiB)
 
 - #16 `scripts/test-env.ps1`: run all open PRs merged together locally, without Docker (`-ServerPrs` includes the server PRs)
 - #18 Content-Security-Policy (tested on every page and in both blog views, with no violations)
