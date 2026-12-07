@@ -34,6 +34,13 @@ How it's used:
 - [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
 - [ ] Analytics on call-to-action clicks (resume download, contact)
 
+## Ben's feedback (2026-12-07)
+
+- [ ] **Blog is empty even though the two posts were approved.** They're still `draft = true`, and publishing only happens from `main`. Fix: set `draft = false` on both posts, then they publish when the content reaches `main` (publish-content.yml runs on `content/**`, without redeploying the site). Highest priority: recruiters see "Nothing published yet."
+- [ ] **"Normal view" does nothing in the blog's book view.** Reproduce, find out why the toggle doesn't switch views, and fix it (plus a regression check).
+- [ ] **The book doesn't fit the background.** The cream paper and dark leather book look pasted onto the misty green landscape. Restyle it to belong: paper and edges tinted to the scene's palette, frosted glass like the panels, a softer shadow, and a matching toolbar.
+- [ ] **Add a few seagulls, kept cheap.** A handful (3–6) of small gulls gliding and occasionally flapping over the sea and cliffs, in the scene's lighting and mist. Constraints: one instanced draw call, no new textures (shaded in the shader), animation in the vertex shader, culled when off screen, skipped on the `low` preset or under reduced motion, and no measurable frame-time cost.
+
 ## Mobile device compatibility
 
 Recruiters often open links on their phones. So far the site has been checked only at a 390×844 window in desktop Edge, which is not a real phone.
