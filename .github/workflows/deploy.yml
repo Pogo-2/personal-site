@@ -16,10 +16,9 @@ on:
     # Feature PRs merge into develop (tested, never deployed); merging
     # develop into main deploys everything at once.
     branches: [main, develop]
-    # Blog posts are published by publish-content.yml without redeploying the
-    # site, so pushes that only change posts don't trigger a deploy.
+    # Posts (content/**) count too: the image includes each published post's
+    # plain page (/blog/<subject>/<slug>/), so publishing a post redeploys.
     paths-ignore:
-      - "content/**"
       - ".github/workflows/publish-content.yml"
   pull_request:
   workflow_dispatch:

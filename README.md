@@ -292,9 +292,18 @@ shared, the back button works, and the landscape never reloads.
 pages to search engines or link-preview bots, so the Docker build runs
 `scripts/build-pages.py`, which writes a plain, scrolling copy of each page to
 `/about/`, `/experience/` and so on, with its own title, description and canonical
-URL, and rebuilds `sitemap.xml`. The copies are generated, not committed. To
-preview them, run `python scripts/build-pages.py` and open
-http://127.0.0.1:8080/about/.
+URL, and rebuilds `sitemap.xml`. It does the same for the blog: each published
+post gets a plain page at `/blog/<subject>/<slug>/` (with `article` link-preview
+tags and `BlogPosting` structured data), plus a list at `/blog/`. Share those
+URLs on LinkedIn so a post gets its own preview. The copies are generated, not
+committed. To preview them:
+
+```powershell
+cargo run -p publisher -- content target/blog --base-url https://content.bengermany.com
+python scripts/build-pages.py --blog target/blog
+```
+
+then open http://127.0.0.1:8080/about/ or http://127.0.0.1:8080/blog/.
 
 The page opens on a white screen that fades away once the landscape has
 rendered. While a page panel is open, the landscape behind it renders at low
@@ -305,8 +314,9 @@ resolution, since it's blurred anyway.
 Posts are written in Markdown in `content/`, and **published without
 redeploying the site**: pushing a post runs `publish-content.yml`, which builds
 the posts and uploads them to S3. The site fetches them from
-`https://content.bengermany.com` when a reader opens the blog. `deploy.yml`
-ignores pushes that only change `content/`.
+`https://content.bengermany.com` when a reader opens the blog. Changes to
+`content/` on `main` also redeploy the site, to refresh the plain `/blog/` pages
+(see Plain copies for search engines).
 
 ```
 content/<subject>/<post>.md ─► git push ─► publish-content.yml
