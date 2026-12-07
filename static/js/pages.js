@@ -1,6 +1,6 @@
-// Site pages (Projects, Blog, About), shown over the landscape.
+// Site pages, shown over the landscape.
 //
-// Projects and About are plain HTML fragments in static/pages/<name>.html,
+// Most pages are plain HTML fragments in static/pages/<name>.html,
 // shown in the frosted side panel. The Blog is dynamic (js/blog/): its posts
 // are published separately and shown either as a book or in the panel.
 //
@@ -9,14 +9,17 @@
 // has to reload.
 //
 // To add a page: create static/pages/<name>.html, add it to PAGES below and
-// to MENU_ITEMS in main.js (and the hidden nav in index.html).
+// to MENU_ITEMS in main.js (and the header nav in index.html).
 
 import { openBlog, closeBlog } from './blog/blog.js';
 
 export const PAGES = {
+  experience: 'Experience',
   projects: 'Projects',
-  blog: 'Blog',
+  services: 'Hire me',
   about: 'About',
+  blog: 'Blog',
+  resume: 'Resume',
 };
 
 const listeners = [];
