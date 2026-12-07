@@ -457,6 +457,7 @@ the generated buffers straight out of wasm memory.
 | `?debug`      | `/?debug`       | Shows fps, render size, generation time and GPU.  |
 | `?quality=`   | `/?quality=low` | `low`, `medium` or `high` (default: from the GPU). |
 | `?gulls=`     | `/?gulls=0`     | Number of seagulls (default: 6 on `high`, 5 on `medium`, none on `low`). |
+| `?for=`       | `/?for=Acme`    | Personalised link for an application: greets the company on the home view and adds its name to "Get in touch" email subjects. |
 | `?t=<sec>`    | `/?t=20`        | Freezes time (pan, clouds, mist, wind).           |
 | `?yaw=<rad>`  | `/?yaw=0.5`     | Centre of the pan (positive turns right).         |
 | `?mist=<0-2>` | `/?mist=0`      | Scales the drifting mist (default 0.75).          |
