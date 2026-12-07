@@ -1,9 +1,9 @@
 +++
 title = "Serving this site with an HTTP server I wrote myself"
-date = 2026-12-08
+date = 2026-12-07
 summary = "bengermany.com runs on about 600 lines of Rust and the standard library's TcpListener: no web framework, no async runtime. Here's what a static site actually needs from a server, and the parts that were easy to get wrong."
 tags = ["rust", "http", "security", "docker"]
-draft = true
+draft = false
 +++
 This site is served by [an HTTP server I wrote](https://github.com/Pogo-2/rust_http_server)
 in Rust. It doesn't use a web framework or an async runtime, just

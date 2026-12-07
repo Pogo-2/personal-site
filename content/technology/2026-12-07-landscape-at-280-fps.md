@@ -3,7 +3,7 @@ title = "From 41 to 280 fps: making a WebGL landscape fast"
 date = 2026-12-07
 summary = "The landscape behind this site rendered at 41 fps at high resolution. Five changes, mostly about doing less work per pixel, took it to 280, and the first frame now appears in 1.4 seconds instead of 3.3."
 tags = ["webgl", "rust", "webassembly", "performance"]
-draft = true
+draft = false
 +++
 The landscape behind this site is generated in the browser. A Rust crate
 compiled to WebAssembly builds a quarter of a million terrain vertices across
