@@ -27,12 +27,34 @@ How it's used:
 
 - [x] Crawlable content: plain copies of each page at `/about/`, `/experience/`, ... built at image build time, plus the sitemap (#19)
 - [x] Show text sooner after load (#14); header and hero contrast scrims (#3)
-- [ ] Accessibility pass: skip link, focus order through the panel, an automated axe/Lighthouse run
-- [x] Mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11, stacked on #3)
+- [x] Accessibility: axe audit, with the closed panel made inert and controls put in landmarks (#20); resume `main` landmark (#5)
+- [x] First mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11); see **Mobile device compatibility** for the rest
 - [ ] Contact: copy-email button, `mailto` with a subject
 - [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
 - [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
 - [ ] Analytics on call-to-action clicks (resume download, contact)
+
+## Mobile device compatibility
+
+Recruiters often open links on their phones. So far the site has been checked only at a 390×844 window in desktop Edge, which is not a real phone.
+
+- [ ] **Real-device pass**: iPhone Safari (iOS 17+), Android Chrome on a mid-range phone, and an iPad. Check load time, frame rate and heat/battery after 2 minutes, and that the text is readable.
+- [ ] **Landscape on phones**:
+  - Use the `low` quality preset on phones (coarse pointer + small screen), not only `medium`.
+  - Lower the frame cap (for example 20 fps).
+  - Pause rendering when the tab is hidden or the page is scrolled away, if that isn't done already.
+  - Watch wasm and WebGL memory limits on iOS Safari (tabs get killed when they use too much).
+- [ ] **Viewport height**: use `100dvh` / `svh` instead of `100vh`, so the hero buttons and the book controls aren't hidden behind the iOS Safari toolbar.
+- [ ] **Safe areas**: add `viewport-fit=cover` and `env(safe-area-inset-*)` padding for the header, the hero and the sound button on notched phones.
+- [ ] **Touch**:
+  - Press-and-hold for the radial menu clashes with iOS's long-press callout and text selection. Check `-webkit-touch-callout: none` and that a press-and-hold never triggers a page action by accident.
+  - The visible nav is the primary navigation on phones. Consider hiding the "click and hold" hint and the radial menu on touch.
+- [ ] **Nav on phones**: it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
+- [ ] **Tap targets**: at least 44×44 px for nav links, buttons, the × close button and the sound button.
+- [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
+- [ ] **Landscape orientation** on phones: the hero shouldn't overflow, and the panel and book should be usable.
+- [ ] **Blog book view on phones**: swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
+- [ ] **Resume PDF on phones**: opens inline (needs Pogo-2/rust_http_server#1 for `application/pdf`).
 
 ## Post-quantum encryption
 
