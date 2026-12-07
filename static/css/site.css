@@ -19,7 +19,9 @@ html, body {
   font: 16px/1.6 var(--sans);
 }
 
-#scene { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
+/* 100dvh: the visible height on phones, excluding the browser's toolbars
+   (100vh is the fallback for older browsers). */
+#scene { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; }
 
 a { color: inherit; }
 .hidden { display: none; }
@@ -328,7 +330,7 @@ body.panel-open .hero .cta { pointer-events: none; }
 .panel-body .page-cta a.primary { color: #10201a; }
 
 /* --------------------------------------------------------- radial menu --- */
-#scene { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+#scene { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .menu-hint {
   position: fixed;
@@ -577,3 +579,64 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
 .card .meta { margin: 0 0 0.2rem; }
 .card p + p { margin-top: 0.5rem; }
 .panel-body h2 + .cards { margin-top: 0.8rem; }
+
+/* ----------------------------------------------------- phones and tablets --- */
+/* Keep text and buttons clear of the notch, rounded corners and home
+   indicator (viewport-fit=cover in index.html). */
+@supports (padding: max(0px)) {
+  .site-header {
+    padding-top: max(1.4rem, env(safe-area-inset-top));
+    padding-left: max(clamp(1.2rem, 4vw, 3rem), env(safe-area-inset-left));
+    padding-right: max(clamp(1.2rem, 4vw, 3rem), env(safe-area-inset-right));
+  }
+  .hero {
+    left: max(clamp(1.2rem, 4vw, 3rem), env(safe-area-inset-left));
+    bottom: calc(clamp(1.5rem, 7vh, 4.5rem) + env(safe-area-inset-bottom));
+  }
+  .sound-control {
+    right: max(clamp(1.2rem, 4vw, 3rem), env(safe-area-inset-right));
+    bottom: calc(1.4rem + env(safe-area-inset-bottom));
+  }
+  .panel { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+  @media (max-width: 40rem) {
+    .hero {
+      right: max(1.2rem, env(safe-area-inset-right));
+      bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* Touch screens: no "click and hold" hint (the header nav is the way to
+   navigate), and controls at least 44px tall, so they're easy to tap. */
+@media (pointer: coarse) {
+  .menu-hint { display: none; }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-top: 0; padding-bottom: 0; }
+  .site-nav .nav-button { min-height: 2.75rem; box-sizing: border-box; }
+  .panel .close, .sound-toggle { width: 2.75rem; height: 2.75rem; }
+  .button { min-height: 2.75rem; display: inline-flex; align-items: center; box-sizing: border-box; }
+}
+
+/* Phones: the nav is one row that scrolls sideways if it doesn't fit, so
+   the header stays short and never covers the page heading. */
+@media (max-width: 40rem) {
+  .site-header { right: 0; }
+  .site-nav {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 0 0.85rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    /* Fade the right edge, hinting there's more to scroll to. */
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    padding-right: 1.5rem;
+  }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a { flex: none; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.06em; }
+  .site-nav .nav-button { padding: 0 0.7rem; }
+}
+/* When everything fits, drop the fade and its padding. */
+@media (min-width: 24rem) and (max-width: 40rem) {
+  .site-nav { mask-image: none; -webkit-mask-image: none; padding-right: 0; }
+}

@@ -9,7 +9,9 @@
        below changes, change it here too. (frame-ancestors can't be set in a
        meta tag; the server sends X-Frame-Options instead.) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://content.bengermany.com; connect-src 'self' https://content.bengermany.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- viewport-fit=cover: draw under the notch and home indicator; the CSS
+       keeps text and buttons inside the safe area (env(safe-area-inset-*)). -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Your name or site name. Page titles become "About · <this>". -->
   <title>Ben Germany</title>
   <meta name="description" content="Ben Germany is a senior backend engineer in Dallas, Texas, available for contract work: Python, C#/.NET, APIs, integrations and workflow automation.">
