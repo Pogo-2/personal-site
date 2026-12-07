@@ -6,6 +6,7 @@
 - Every in-site link (#/name) in the page fragments points at a real page.
 - No phone number appears anywhere under static/ (the site is public).
 - Any JSON-LD block in index.html is valid JSON.
+- Braces balance in every stylesheet.
 """
 import json
 import pathlib
@@ -57,6 +58,21 @@ for path in sorted(STATIC.rglob("*")):
     for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
         if phone.search(line):
             errors.append(f"{path.relative_to(ROOT)}:{line_no}: looks like a phone number")
+
+# Stylesheets: braces must balance. A stray "}" doesn't break the file
+# visibly; it silently swallows whatever rule comes after it.
+for path in sorted(STATIC.glob("css/*.css")):
+    css = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), path.read_text(encoding="utf-8"), flags=re.S)
+    depth = 0
+    for line_no, line in enumerate(css.splitlines(), 1):
+        for ch in line:
+            depth += ch == "{"
+            depth -= ch == "}"
+            if depth < 0:
+                errors.append(f"{path.relative_to(ROOT)}:{line_no}: unmatched '}}'")
+                depth = 0
+    if depth > 0:
+        errors.append(f"{path.relative_to(ROOT)}: {depth} unclosed '{{'")
 
 for match in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', index, re.S):
     try:
