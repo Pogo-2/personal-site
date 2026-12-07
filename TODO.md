@@ -59,7 +59,7 @@ How it's used:
 - [ ] Rates: list them, or leave them off (currently off)
 - [ ] Recommendations or quotes for testimonials; a headshot if wanted
 - [ ] Review and publish the draft blog posts
-- [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos
-- [ ] LinkedIn: align the headline and About section with the site's messaging
+- [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos (copy ready in `docs/profiles.md`)
+- [ ] LinkedIn: align the headline and About section with the site's messaging (copy ready in `docs/profiles.md`)
 - [ ] VoiceChat: rename the `ballsack-*` crates before linking the repo from the site (see #7); Claude can do the rename as a PR
 - [ ] Re-check the link preview after deploying (LinkedIn Post Inspector)
