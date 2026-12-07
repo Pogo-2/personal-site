@@ -8,14 +8,15 @@ three more convincing. Everything below comes from the resume. Edit it freely.
 
 **Headline** (220 characters max):
 
-> Senior Backend Engineer · Python, C#/.NET · APIs, integrations & workflow automation · Open to contract work
+> Senior Backend Engineer · Python, C#/.NET, Rust · APIs, integrations & workflow automation · Open to contract work
 
 **About:**
 
 > I design and ship backend services, from stakeholder requirements through
 > to production support. Seven years in, my deepest experience is in Python
 > (FastAPI, Django) and C#/.NET, on PostgreSQL and SQL Server, deployed with
-> Docker and Kubernetes on Azure.
+> Docker and Kubernetes on Azure. I also build in Rust (this site's server,
+> its WebAssembly landscape, and an end-to-end encrypted voice chat app).
 >
 > Recent work:
 > • Python/FastAPI document-extraction services that cut manual review time by more than 80%
@@ -31,7 +32,7 @@ three more convincing. Everything below comes from the resume. Edit it freely.
 - **Featured** section: add bengermany.com and the resume PDF
   (https://bengermany.com/resume/Benjamin-Germany-Resume.pdf).
 - **Contact info**: add the website.
-- Skills: pin Python, C#, FastAPI, ASP.NET Core and PostgreSQL as top skills.
+- Skills: pin Python, C#, Rust, FastAPI and PostgreSQL as top skills.
 
 ## GitHub
 
@@ -43,7 +44,7 @@ Create a public repo named **`Pogo-2`** (the same as the username) with this
 ```markdown
 ### Hi, I'm Ben 👋
 
-Senior backend engineer in Dallas, TX: Python (FastAPI, Django) and C#/.NET,
+Senior backend engineer in Dallas, TX: Python (FastAPI, Django), C#/.NET and Rust,
 APIs, integrations and workflow automation. **Open to contract work.**
 
 - 🌐 [bengermany.com](https://bengermany.com): portfolio, resume and blog
@@ -62,7 +63,7 @@ APIs, integrations and workflow automation. **Open to contract work.**
 
 ### Profile settings
 
-- **Name:** Ben Germany. **Bio:** "Senior backend engineer · Python, C#/.NET · open to contract work".
+- **Name:** Ben Germany. **Bio:** "Senior backend engineer · Python, C#/.NET, Rust · open to contract work".
   **Website:** https://bengermany.com. **Location:** Dallas, TX (already set).
 - **Pin:** `personal-site`, `rust_http_server`, `VoiceChat` (after renaming its
   crates; see TODO.md), plus anything Python or C# you can share.
