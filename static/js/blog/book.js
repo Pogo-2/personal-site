@@ -131,7 +131,8 @@ async function buildDoc(route) {
         ${book}
       </header>
       <div class="bk-body">${post.html}</div>
-      <p class="bk-end" aria-hidden="true">❦</p>`,
+      <p class="bk-end" aria-hidden="true">❦</p>${post.draft ? '' : `
+      <p class="bk-share">Share this post: <a href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}`,
   };
 }
 
