@@ -36,10 +36,12 @@ How it's used:
 
 ## Ben's feedback (2026-12-07)
 
-- [ ] **Blog is empty even though the two posts were approved.** They're still `draft = true`, and publishing only happens from `main`. Fix: set `draft = false` on both posts, then they publish when the content reaches `main` (publish-content.yml runs on `content/**`, without redeploying the site). Highest priority: recruiters see "Nothing published yet."
-- [ ] **"Normal view" does nothing in the blog's book view.** Reproduce, find out why the toggle doesn't switch views, and fix it (plus a regression check).
-- [ ] **The book doesn't fit the background.** The cream paper and dark leather book look pasted onto the misty green landscape. Restyle it to belong: paper and edges tinted to the scene's palette, frosted glass like the panels, a softer shadow, and a matching toolbar.
-- [ ] **Add a few seagulls, kept cheap.** A handful (3–6) of small gulls gliding and occasionally flapping over the sea and cliffs, in the scene's lighting and mist. Constraints: one instanced draw call, no new textures (shaded in the shader), animation in the vertex shader, culled when off screen, skipped on the `low` preset or under reduced motion, and no measurable frame-time cost.
+- [x] Resume shown twice on the home screen: the hero button was removed (#29)
+
+- [x] **Blog is empty even though the two posts were approved.** Published by #28 (live since release #31). They're still `draft = true`, and publishing only happens from `main`. Fix: set `draft = false` on both posts, then they publish when the content reaches `main` (publish-content.yml runs on `content/**`, without redeploying the site). Highest priority: recruiters see "Nothing published yet."
+- [x] **"Normal view" does nothing in the blog's book view.** Fixed in #30: the header was swallowing the toolbar's clicks (live since #31). Reproduce, find out why the toggle doesn't switch views, and fix it (plus a regression check).
+- [x] **The book doesn't fit the background.** Re-paletted from the landscape in #32. The cream paper and dark leather book look pasted onto the misty green landscape. Restyle it to belong: paper and edges tinted to the scene's palette, frosted glass like the panels, a softer shadow, and a matching toolbar.
+- [x] **Add a few seagulls, kept cheap.** Done in #33: 6/5/0 by preset, one instanced draw, no measurable cost. A handful (3–6) of small gulls gliding and occasionally flapping over the sea and cliffs, in the scene's lighting and mist. Constraints: one instanced draw call, no new textures (shaded in the shader), animation in the vertex shader, culled when off screen, skipped on the `low` preset or under reduced motion, and no measurable frame-time cost.
 
 ## Mobile device compatibility
 
@@ -59,16 +61,17 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] **Nav on phones** (#24: one row, everything fits at 390 px+, scrolls with a fade on narrower phones): it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
 - [x] **Tap targets** (#24, measured 44–45 px): at least 44×44 px for nav links, buttons, the × close button and the sound button.
 - [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
-- [ ] **Landscape orientation** on phones: the hero shouldn't overflow, and the panel and book should be usable.
-- [ ] **Blog book view on phones**: swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
+- [x] **Landscape orientation** on phones (#38: compact hero under 30rem tall; the hero now clears the header by 66–93 px): the hero shouldn't overflow, and the panel and book should be usable.
+- [x] **Blog book view on phones** (checked at 390×844: fits, 44 px controls, toolbar works since #30): swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
 - [ ] **Resume PDF on phones**: opens inline (needs Pogo-2/rust_http_server#1 for `application/pdf`).
 
 ## Post-quantum encryption
 
-- [ ] **VoiceChat: hybrid post-quantum key exchange.** Seal sender keys with X25519 + ML-KEM-768 (FIPS 203), combining both shared secrets with a KDF, so recorded calls stay safe against a future quantum computer ("harvest now, decrypt later"). Keep Ed25519 for identity for now; ML-DSA (FIPS 204) signatures can follow.
-  - Rust options: the `ml-kem` crate (RustCrypto) or `aws-lc-rs`. Check that `rustls`/Quinn use the `X25519MLKEM768` TLS group for the QUIC transport (rustls supports it with `aws-lc-rs`).
-  - Add a test proving that a recipient without the ML-KEM key cannot open a sealed sender key, and a protocol version bump.
-  - Afterwards: write it up as a blog post and add "post-quantum" to the project card.
+- [ ] **VoiceChat: hybrid post-quantum key exchange.** PR opened: Pogo-2/VoiceChat#1, which **needs Ben's review** (it's a breaking protocol change).
+  - Sender keys are sealed with X25519 + ML-KEM-768 (FIPS 203, RustCrypto `ml-kem`), combined X-Wing style. Only the hybrid format is accepted, so there's no downgrade.
+  - 7 tests: round trip, only the recipient can unseal, tampering with either half fails, the classical-only format is rejected.
+  - Still to do: the QUIC `X25519MLKEM768` TLS group (needs rustls `aws-lc-rs`), and ML-DSA signatures once `KeyDistribute` is signed.
+  - Once merged: add "post-quantum" to the VoiceChat project card, and write a blog post about it.
 - [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
   - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
   - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
@@ -87,10 +90,17 @@ Recruiters often open links on their phones. So far the site has been checked on
 ## P2: later
 
 - [ ] Testimonials section (needs quotes)
-- [ ] Per-company hero variants (`?for=<company>`)
+- [x] Per-company links: `?for=<company>` (#42). Use `https://bengermany.com/?for=CompanyName` in applications
 - [ ] Uses / now page
 
 ## Also opened
+
+- #44 a real 404 page, served by Pogo-2/rust_http_server#6 (stacked on #5, which is stacked on #4: merge #4, then #5, then #6)
+- #45 draft post "Making my voice chat app quantum-safe" (`draft = true`; publish after VoiceChat#1 merges)
+
+- #41 gzip copies at build time (needs a Docker build check), with Pogo-2/rust_http_server#5 serving them (stacked on #4, ETags/304s). First visit goes from 225 KB to 78 KB
+- #40 the blog lists only subjects that have posts
+- Pogo-2/VoiceChat#2: caps control-message size (the relay could be made to allocate 4 GiB)
 
 - #16 `scripts/test-env.ps1`: run all open PRs merged together locally, without Docker (`-ServerPrs` includes the server PRs)
 - #18 Content-Security-Policy (tested on every page and in both blog views, with no violations)
@@ -100,6 +110,12 @@ Recruiters often open links on their phones. So far the site has been checked on
 - Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
 
 ## Needs Ben
+
+- [ ] **Merge order for tonight's PRs:**
+  - personal-site: #35 (release), then #41 (gzip at build time; check a Docker build)
+  - rust_http_server: #4, then #5, then #6
+  - VoiceChat: #1 (post-quantum; breaking protocol change), #2 (message size cap)
+- [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
 - [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
 

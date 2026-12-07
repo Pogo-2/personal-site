@@ -8,6 +8,8 @@
 # build makes its own). static/resume/index.html is hand-written.
 /static/*/index.html
 !/static/resume/index.html
+# gzip copies made by scripts/compress-static.py at image build time.
+/static/**/*.gz
 
 # ---- Secrets and local settings ------------------------------------------------
 # Environment files hold tokens (e.g. POSTHOG_PROJECT_TOKEN). Only the

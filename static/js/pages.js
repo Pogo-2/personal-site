@@ -173,6 +173,22 @@ export function initPages() {
   window.addEventListener('resize', checkNav);
   document.fonts?.ready.then(checkNav);
 
+  // "Copy email" buttons (data-copy="text"): copy, and say so for a moment.
+  panel.addEventListener('click', async (e) => {
+    const button = e.target.closest('[data-copy]');
+    if (!button) return;
+    const label = button.dataset.label ?? button.textContent;
+    button.dataset.label = label;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      button.textContent = 'Copied ✓';
+    } catch {
+      button.textContent = button.dataset.copy; // no clipboard access: show it to copy by hand
+    }
+    clearTimeout(button.resetTimer);
+    button.resetTimer = setTimeout(() => { button.textContent = label; }, 1800);
+  });
+
   panel.querySelector('.close').addEventListener('click', () => navigate(''));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current) navigate('');

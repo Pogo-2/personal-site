@@ -564,6 +564,79 @@ void main() {
   outColor = encode(haze(col, uCam, V, dist));
 }`;
 
+// ---------------------------------------------------------------- seagulls ---
+// A few gulls circling over the cove. One tiny mesh (8 triangles) drawn once
+// per gull. Each gull's circle is planned once on the CPU (gullFlights in
+// main.js), which checks the terrain so the circle stays clear of the ground;
+// the flight, banking and wingbeat are computed here, so there's no
+// per-frame CPU work.
+//
+// Mesh vertices (aV): x = across the wings (-1 left .. 1 right, x0.72 m),
+// y = along the body (+ forward), z = 0 body/wing root, 1 elbow, 2 wingtip.
+export const gullVS = VS_HEADER + /* glsl */ `
+layout(location = 0) in vec3 aV;
+layout(location = 1) in vec4 aCircle; // centre xyz, radius (m)
+layout(location = 2) in vec4 aFlight; // speed (m/s), turn direction (±1), start angle, seed
+out vec3 vPos;
+out float vPart;
+
+float ghash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+
+void main() {
+  float id = aFlight.w;
+  float h2 = ghash(id + 7.1), h3 = ghash(id + 13.3);
+
+  vec3 centre = aCircle.xyz;
+  float radius = aCircle.w;
+  float speed = aFlight.x;
+  float turn = aFlight.y * speed / radius;
+  float a = aFlight.z + uTime * turn;
+
+  vec3 pos = centre + vec3(cos(a), 0.0, sin(a)) * radius;
+  pos.y += sin(uTime * 0.35 + id * 1.7) * 2.5;      // drift up and down on the breeze
+  vec3 fwd = normalize(vec3(-sin(a), 0.0, cos(a)) * sign(turn));
+  vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+  // Bank into the turn: tan(bank) = v^2 / (g r).
+  float bank = atan(speed * speed / (9.81 * radius)) * sign(turn);
+  vec3 up0 = cross(right, fwd);
+  right = right * cos(bank) + up0 * sin(bank);
+  vec3 up = cross(right, fwd);
+
+  // Mostly gliding, with a short burst of wingbeats every 6-10 seconds.
+  float cycle = mix(6.0, 10.0, h3);
+  float tc = mod(uTime + h2 * cycle, cycle);
+  float env = smoothstep(0.0, 0.3, tc) * (1.0 - smoothstep(1.6, 2.0, tc));
+  float flap = sin(uTime * 18.0 + id) * env;
+
+  // Gliding gulls hold their wings in a shallow M: elbows up, tips down.
+  float lift = aV.z > 1.5 ? -0.03 + flap * 0.42 : aV.z > 0.5 ? 0.07 + flap * 0.16 : 0.0;
+  float scale = 1.5; // a touch larger than life, so they read at a distance
+  vec3 local = vec3(aV.x * 0.72, lift, aV.y) * scale;
+  vec3 p = pos + right * local.x + up * local.y + fwd * local.z;
+
+  vPos = p;
+  vPart = aV.z;
+  gl_Position = logDepth(uViewProj * vec4(p, 1.0));
+}`;
+
+export const gullFS = FS_HEADER + /* glsl */ `
+in vec3 vPos;
+in float vPart;
+void main() {
+  vec3 toP = vPos - uCam;
+  float dist = length(toP);
+  vec3 V = toP / dist;
+  // Flat shading from the triangle itself, facing the viewer.
+  vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
+  if (dot(N, V) > 0.0) N = -N;
+
+  // White body, pale grey wings, dark wingtips (like a herring gull).
+  vec3 albedo = vPart < 0.5 ? vec3(0.80) : vPart < 1.6 ? vec3(0.62, 0.64, 0.66) : vec3(0.05);
+  float ndl = max(dot(N, uSun), 0.0);
+  vec3 col = albedo * (SUN_COLOR * ndl * 0.8 + SKY_LIGHT * 1.1);
+  outColor = encode(haze(col, uCam, V, dist));
+}`;
+
 // -------------------------------------------------------------------- sky ---
 
 // One triangle covering the screen. Used by the sky and the post passes.

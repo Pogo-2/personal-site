@@ -174,9 +174,19 @@ cargo run -q -p publisher --manifest-path (Join-Path $siteTree 'Cargo.toml') -- 
 if ($LASTEXITCODE -ne 0) { Write-Host '  The blog build failed; the site still runs, without the local blog.' -ForegroundColor Yellow }
 
 $check = Join-Path $siteTree 'scripts/check-site.py'
-if ((Test-Path $check) -and (Get-Command python -ErrorAction SilentlyContinue)) {
-    Write-Step 'Site checks'
-    python $check
+$pages = Join-Path $siteTree 'scripts/build-pages.py'
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    if (Test-Path $check) {
+        Write-Step 'Site checks'
+        python $check
+    }
+    # The plain copies of each page (/about/, ...), as the Docker build makes them.
+    if (Test-Path $pages) {
+        Write-Step 'Plain page copies'
+        python $pages
+    }
+} else {
+    Write-Host '  Python not found: skipping the site checks and the plain page copies.' -ForegroundColor Yellow
 }
 Remove-Item Env:CARGO_TARGET_DIR
 
@@ -200,6 +210,7 @@ Write-Step 'Ready'
 Write-Host "  Site:          $url"
 Write-Host "  Blog (local):  $($url)?content=/content-local#/blog"
 Write-Host "  Resume:        $($url)resume/"
+Write-Host "  Plain pages:   $($url)about/  $($url)experience/  ..."
 Write-Host "  Debug stats:   $($url)?debug"
 Write-Host '  Ctrl+C stops the server.'
 
