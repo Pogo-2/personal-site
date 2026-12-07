@@ -34,23 +34,30 @@ How it's used:
 - [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
 - [ ] Analytics on call-to-action clicks (resume download, contact)
 
+## Ben's feedback (2026-12-07)
+
+- [ ] **Blog is empty even though the two posts were approved.** They're still `draft = true`, and publishing only happens from `main`. Fix: set `draft = false` on both posts, then they publish when the content reaches `main` (publish-content.yml runs on `content/**`, without redeploying the site). Highest priority: recruiters see "Nothing published yet."
+- [ ] **"Normal view" does nothing in the blog's book view.** Reproduce, find out why the toggle doesn't switch views, and fix it (plus a regression check).
+- [ ] **The book doesn't fit the background.** The cream paper and dark leather book look pasted onto the misty green landscape. Restyle it to belong: paper and edges tinted to the scene's palette, frosted glass like the panels, a softer shadow, and a matching toolbar.
+- [ ] **Add a few seagulls, kept cheap.** A handful (3–6) of small gulls gliding and occasionally flapping over the sea and cliffs, in the scene's lighting and mist. Constraints: one instanced draw call, no new textures (shaded in the shader), animation in the vertex shader, culled when off screen, skipped on the `low` preset or under reduced motion, and no measurable frame-time cost.
+
 ## Mobile device compatibility
 
 Recruiters often open links on their phones. So far the site has been checked only at a 390×844 window in desktop Edge, which is not a real phone.
 
 - [ ] **Real-device pass**: iPhone Safari (iOS 17+), Android Chrome on a mid-range phone, and an iPad. Check load time, frame rate and heat/battery after 2 minutes, and that the text is readable.
-- [ ] **Landscape on phones**:
+- [x] **Landscape on phones**: `low` preset and 24 fps on phones (#24). Still to check on a real device:
   - Use the `low` quality preset on phones (coarse pointer + small screen), not only `medium`.
   - Lower the frame cap (for example 20 fps).
   - Pause rendering when the tab is hidden or the page is scrolled away, if that isn't done already.
   - Watch wasm and WebGL memory limits on iOS Safari (tabs get killed when they use too much).
-- [ ] **Viewport height**: use `100dvh` / `svh` instead of `100vh`, so the hero buttons and the book controls aren't hidden behind the iOS Safari toolbar.
-- [ ] **Safe areas**: add `viewport-fit=cover` and `env(safe-area-inset-*)` padding for the header, the hero and the sound button on notched phones.
+- [x] **Viewport height** (#24): use `100dvh` / `svh` instead of `100vh`, so the hero buttons and the book controls aren't hidden behind the iOS Safari toolbar.
+- [x] **Safe areas** (#24): add `viewport-fit=cover` and `env(safe-area-inset-*)` padding for the header, the hero and the sound button on notched phones.
 - [ ] **Touch**:
   - Press-and-hold for the radial menu clashes with iOS's long-press callout and text selection. Check `-webkit-touch-callout: none` and that a press-and-hold never triggers a page action by accident.
   - The visible nav is the primary navigation on phones. Consider hiding the "click and hold" hint and the radial menu on touch.
-- [ ] **Nav on phones**: it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
-- [ ] **Tap targets**: at least 44×44 px for nav links, buttons, the × close button and the sound button.
+- [x] **Nav on phones** (#24: one row, everything fits at 390 px+, scrolls with a fade on narrower phones): it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
+- [x] **Tap targets** (#24, measured 44–45 px): at least 44×44 px for nav links, buttons, the × close button and the sound button.
 - [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
 - [ ] **Landscape orientation** on phones: the hero shouldn't overflow, and the panel and book should be usable.
 - [ ] **Blog book view on phones**: swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
@@ -69,6 +76,9 @@ Recruiters often open links on their phones. So far the site has been checked on
   - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
 
 ## Next up
+
+- [x] Rust listed among Ben's languages across the site, resume, PDF and profile copy (#25)
+- [ ] Real-device mobile pass (iPhone Safari, Android Chrome)
 
 - [ ] `test-env.ps1`: also run `build-pages.py` once #16 and #19 are both in
 - [ ] Copy-email button and `mailto` subject on every contact link
@@ -93,13 +103,13 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 - [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
 
-- [ ] Review and merge PRs into `develop`, then merge `develop` into `main` to deploy (#1–#4 merged into develop)
+- [x] Release #23 (develop → main) deployed 2026-12-07: all pages, `/about/` etc., the PDF, the sitemap and the security headers are live
 - [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
 - [ ] Merge `fix/remove-test-post`, and check that publish-content ran
 - [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
 - [ ] Rates: list them, or leave them off (currently off)
 - [ ] Recommendations or quotes for testimonials; a headshot if wanted
-- [ ] Publish the draft blog posts when ready (Ben likes them as they are; they stay `draft = true` for now). Publish #15 only after rust_http_server#2 is deployed
+- [ ] Publish the draft blog posts when ready. The blog is currently **empty** ("Nothing published yet"), so publishing them gives recruiters something to read. rust_http_server#2 is now deployed, so both posts are accurate
 - [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos (copy ready in `docs/profiles.md`)
 - [ ] LinkedIn: align the headline and About section with the site's messaging (copy ready in `docs/profiles.md`)
 - [x] VoiceChat: crates renamed to `voicechat-*` throughout history and force-pushed; description added; linked from Projects (#22)
