@@ -70,6 +70,25 @@ server repo lives somewhere else, set `$env:SERVER_REPO` to its path first.
 Run `./scripts/build-wasm.ps1` again whenever you change anything in `scene/`.
 Everything else in `static/` is picked up on a browser refresh.
 
+### Testing open pull requests together
+
+`scripts/test-env.ps1` runs a throwaway copy of the site with the open pull
+requests merged in, with no Docker and without touching your working folder:
+
+```powershell
+./scripts/test-env.ps1               # every open PR into develop (and PRs stacked on them)
+./scripts/test-env.ps1 -Pr 5,7       # just these PRs
+./scripts/test-env.ps1 -Branch feat/x -Base main
+./scripts/test-env.ps1 -ServerPrs    # also merge rust_http_server's open PRs
+./scripts/test-env.ps1 -Clean        # remove the test checkouts
+```
+
+It checks out `origin/develop` into a git worktree in your temp folder, merges
+each PR (any that conflict are skipped and listed), builds the wasm and the blog
+(with drafts), runs `scripts/check-site.py`, then serves it all on
+http://127.0.0.1:8081 (`-Port` changes it) and opens your browser. It needs
+the GitHub CLI (`gh auth login`) to look up PRs. Ctrl+C stops it.
+
 You can also run any copy of the server directly:
 
 ```powershell
