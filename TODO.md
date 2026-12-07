@@ -12,15 +12,15 @@ How it's used:
 
 ## P0: before applications go out
 
-- [ ] `fix/remove-test-post`: unpublish the live test blog post ("somthing somthing…")
-- [ ] `feat/hero`: real headline, value line, availability, call-to-action buttons; visible before the landscape renders
-- [ ] `feat/visible-nav`: a visible header nav (Experience, Projects, Services, About, Blog, Resume), responsive
-- [ ] `feat/about`: real About copy with contact links (email, LinkedIn, GitHub)
-- [ ] `feat/experience`: Experience page (roles, achievements, skills, education)
-- [ ] `feat/resume`: printable Resume page and PDF download (no phone number)
-- [ ] `feat/projects`: case-study cards, replacing the placeholder card
-- [ ] `feat/services`: "Hire me" page (offerings, engagement model, contact)
-- [ ] `feat/seo-meta`: description/OG/Twitter tags, OG image, favicon, robots.txt, sitemap, JSON-LD
+- [x] `fix/remove-test-post` (#2): unpublish the live test blog post ("somthing somthing…")
+- [x] `feat/hero-nav` (#3): real headline, value line, availability, call-to-action buttons; visible before the landscape renders
+- [x] `feat/hero-nav` (#3): a visible header nav (Experience, Projects, Services, About, Blog, Resume), responsive
+- [x] `feat/about` (#6): real About copy with contact links (email, LinkedIn, GitHub)
+- [x] `feat/experience` (#4): Experience page (roles, achievements, skills, education)
+- [x] `feat/resume` (#5): printable Resume page and PDF download (no phone number)
+- [x] `feat/projects` (#7): case-study cards, replacing the placeholder card
+- [x] `feat/services` (#8): "Hire me" page (offerings, engagement model, contact)
+- [x] `feat/seo-meta` (#9): description/OG/Twitter tags, OG image, favicon, robots.txt, sitemap, JSON-LD
 - [ ] `feat/fallback`: usable site without WebGL2; `<noscript>` summary
 
 ## P1: polish and reach
@@ -33,11 +33,23 @@ How it's used:
 - [ ] CI: `cargo fmt --check` and publisher tests in deploy.yml; PR template
 - [ ] Analytics on call-to-action clicks (resume download, contact)
 
+## Post-quantum encryption
+
+- [ ] **VoiceChat: hybrid post-quantum key exchange.** Seal sender keys with X25519 + ML-KEM-768 (FIPS 203), combining both shared secrets with a KDF, so recorded calls stay safe against a future quantum computer ("harvest now, decrypt later"). Keep Ed25519 for identity for now; ML-DSA (FIPS 204) signatures can follow.
+  - Rust options: the `ml-kem` crate (RustCrypto) or `aws-lc-rs`. Check that `rustls`/Quinn use the `X25519MLKEM768` TLS group for the QUIC transport (rustls supports it with `aws-lc-rs`).
+  - Add a test proving that a recipient without the ML-KEM key cannot open a sealed sender key, and a protocol version bump.
+  - Afterwards: write it up as a blog post and add "post-quantum" to the project card.
+- [ ] **Site: post-quantum TLS check.** Confirm what bengermany.com and content.bengermany.com negotiate: CloudFront and Cloudflare support hybrid `X25519MLKEM768`; check the Lightsail endpoint. Document the result (and fix it where configurable).
+
 ## P2: later
 
 - [ ] Testimonials section (needs quotes)
 - [ ] Per-company hero variants (`?for=<company>`)
 - [ ] Uses / now page
+
+## Also opened
+
+- Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
 
 ## Needs Ben
 
@@ -49,3 +61,5 @@ How it's used:
 - [ ] Review and publish the draft blog posts
 - [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos
 - [ ] LinkedIn: align the headline and About section with the site's messaging
+- [ ] VoiceChat: rename the `ballsack-*` crates before linking the repo from the site (see #7); Claude can do the rename as a PR
+- [ ] Re-check the link preview after deploying (LinkedIn Post Inspector)
