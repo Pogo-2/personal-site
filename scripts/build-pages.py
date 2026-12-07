@@ -70,7 +70,9 @@ def fix_links(fragment, generated):
     (or the interactive site), relative paths become absolute."""
     def repl(m):
         attr, url = m.group(1), m.group(2)
-        if url.startswith("#/"):
+        if url.startswith("#/blog/") and (STATIC / url[2:].strip("/") / "index.html").exists():
+            url = f"/{url[2:].strip('/')}/"  # a post's plain page (built by build_blog)
+        elif url.startswith("#/"):
             name = url[2:].split("/")[0]
             url = f"/{name}/" if name in generated and url[2:] == name else "/" + url
         elif not re.match(r"^([a-z]+:|/|#)", url):
