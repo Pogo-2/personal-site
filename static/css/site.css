@@ -178,6 +178,9 @@ body.panel-open .hero .cta { pointer-events: none; }
   width: min(36rem, 100vw);
   box-sizing: border-box;
   overflow-y: auto;
+  /* Always leave room for the scrollbar, so the layout (and the nav lined up
+     with it) doesn't shift between short and long pages. */
+  scrollbar-gutter: stable;
   padding: 5.5rem clamp(1.4rem, 4vw, 3rem) 3rem;
   background: var(--glass);
   border-left: 1px solid var(--glass-edge);
@@ -189,6 +192,21 @@ body.panel-open .hero .cta { pointer-events: none; }
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .panel.open { opacity: 1; transform: none; pointer-events: auto; }
+/* With a page open, line the nav up with the panel's content column: its
+   left edge with the page heading, its right edge with the close button.
+   (The panel is min(36rem, 100vw) wide with clamp(1.4rem, 4vw, 3rem) padding;
+   on narrow screens the header stacks instead, see the media query below.) */
+@media (min-width: 52.01rem) {
+  body.panel-open .site-nav {
+    box-sizing: border-box;
+    /* --panel-gutter: the panel's scrollbar width (0 for overlay scrollbars),
+       measured in js/pages.js. */
+    width: calc(36rem - 2 * clamp(1.4rem, 4vw, 3rem) - var(--panel-gutter, 0px));
+    margin-right: var(--panel-gutter, 0px);
+    justify-content: space-between;
+    column-gap: 0;
+  }
+}
 .panel .close {
   position: absolute;
   top: 5.4rem; right: clamp(1.2rem, 4vw, 3rem);

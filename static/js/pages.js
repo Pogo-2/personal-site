@@ -153,6 +153,16 @@ export function initPages() {
     }
   }
 
+  // The panel's scrollbar width, so CSS can line the header nav up with the
+  // panel's content (0 where scrollbars overlay the content).
+  const measureGutter = () => {
+    const border = parseFloat(getComputedStyle(panel).borderLeftWidth) || 0;
+    const gutter = Math.max(0, panel.offsetWidth - panel.clientWidth - border);
+    document.documentElement.style.setProperty('--panel-gutter', `${gutter}px`);
+  };
+  measureGutter();
+  window.addEventListener('resize', measureGutter);
+
   panel.querySelector('.close').addEventListener('click', () => navigate(''));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current) navigate('');
