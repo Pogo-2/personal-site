@@ -1,4 +1,4 @@
-# Test on every push and pull request. On main, also build the site image,
+# Test on pushes to main and develop and on every pull request. On main, also build the site image,
 # push it to ECR and deploy it to the Lightsail container service.
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables),
@@ -13,7 +13,9 @@ name: Deploy
 
 on:
   push:
-    branches: [main]
+    # Feature PRs merge into develop (tested, never deployed); merging
+    # develop into main deploys everything at once.
+    branches: [main, develop]
     # Blog posts are published by publish-content.yml without redeploying the
     # site, so pushes that only change posts don't trigger a deploy.
     paths-ignore:
@@ -44,12 +46,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Test the terrain generator
-        run: cargo test -p scene
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Test the terrain generator and the blog publisher
+        run: cargo test --workspace
+
+      - name: Check the site (pages, links, no phone numbers)
+        run: python3 scripts/check-site.py
 
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
