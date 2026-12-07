@@ -4,7 +4,7 @@
 //   #/blog/<subject>/<slug>      one post
 
 import {
-  loadSubjects, loadIndex, loadPost, feedUrl, formatDate, esc, safeColor, stars, NotFoundError,
+  loadSubjects, loadIndex, loadPost, feedUrl, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects,
 } from './data.js';
 
 const BOOK_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
@@ -100,7 +100,7 @@ function renderList(body, subjects, subject, allPosts, hooks) {
   const title = subject ? subject.name : 'Blog';
   hooks.setTitle(subject ? `${subject.name} · Blog` : 'Blog');
 
-  body.replaceChildren(header(title, hooks), tabs(subjects, subject, allPosts));
+  body.replaceChildren(header(title, hooks), tabs(listedSubjects(subjects), subject, allPosts));
 
   const intro = document.createElement('p');
   intro.className = 'subject-intro';

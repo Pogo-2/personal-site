@@ -11,7 +11,7 @@
 // Only the pages on screen (and the sheet being turned) are in the DOM, each
 // a copy of the post laid out in columns and shifted to show its page.
 
-import { loadSubjects, loadIndex, loadPost, formatDate, esc, safeColor, stars, NotFoundError } from './data.js';
+import { loadSubjects, loadIndex, loadPost, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects } from './data.js';
 
 const SINGLE_BELOW = 760; // px of viewport width: one page instead of a spread
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -135,7 +135,8 @@ async function buildDoc(route) {
   };
 }
 
-function contentsDoc(subjects, posts) {
+function contentsDoc(allSubjects, posts) {
+  const subjects = listedSubjects(allSubjects);
   const chapters = subjects.map((s, n) => {
     const mine = posts.filter((p) => p.subject === s.slug);
     const items = mine.length
