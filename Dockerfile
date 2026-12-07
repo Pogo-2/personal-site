@@ -28,8 +28,11 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM python:3-slim AS pages
 WORKDIR /src
 COPY static ./static
-COPY scripts/build-pages.py ./scripts/
-RUN python3 scripts/build-pages.py
+COPY scripts/build-pages.py scripts/compress-static.py ./scripts/
+COPY --from=wasm /scene.wasm ./static/scene.wasm
+# Plain page copies first, then gzip copies of every text file (served by
+# rust_http_server to browsers that accept gzip).
+RUN python3 scripts/build-pages.py && python3 scripts/compress-static.py
 
 # ---- The server, serving this site ------------------------------------------
 FROM ${SERVER_IMAGE}
@@ -37,6 +40,6 @@ FROM ${SERVER_IMAGE}
 # placeholder page with this site.
 USER root
 RUN rm -rf /app/static
+# (scene.wasm and its .gz come from the pages stage.)
 COPY --from=pages /src/static /app/static
-COPY --from=wasm /scene.wasm /app/static/scene.wasm
 USER app
