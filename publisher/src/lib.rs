@@ -584,7 +584,7 @@ fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta]) -> String {
         None => (
             site.title.clone(),
             site.description.clone(),
-            format!("{link}/#/blog"),
+            format!("{link}/blog/"),
         ),
     };
     let mut x = String::new();
@@ -598,14 +598,19 @@ fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta]) -> String {
     );
     let _ = writeln!(x, "  <language>en</language>");
     for p in posts {
-        let url = format!("{link}/#/blog/{}/{}", p.subject, p.slug);
+        // The plain page the site's image build makes for each post (see
+        // scripts/build-pages.py): readable anywhere, with its own preview.
+        let url = format!("{link}/blog/{}/{}/", p.subject, p.slug);
+        // The id stays the interactive URL posts were first published with,
+        // so feed readers don't show every post again as new.
+        let guid = format!("{link}/#/blog/{}/{}", p.subject, p.slug);
         x.push_str("  <item>\n");
         let _ = writeln!(x, "    <title>{}</title>", xml_escape(&p.title));
         let _ = writeln!(x, "    <link>{}</link>", xml_escape(&url));
         let _ = writeln!(
             x,
-            "    <guid isPermaLink=\"true\">{}</guid>",
-            xml_escape(&url)
+            "    <guid isPermaLink=\"false\">{}</guid>",
+            xml_escape(&guid)
         );
         let _ = writeln!(x, "    <pubDate>{}</pubDate>", rfc822(&p.date));
         let _ = writeln!(x, "    <category>{}</category>", xml_escape(&p.subject));
@@ -770,7 +775,10 @@ order = 2
         assert!(out.join("subjects/book-reviews/index.json").exists());
 
         let feed = fs::read_to_string(out.join("feeds/philosophy.xml")).unwrap();
-        assert!(feed.contains("<link>https://example.com/#/blog/philosophy/on-attention</link>"));
+        assert!(feed.contains("<link>https://example.com/blog/philosophy/on-attention/</link>"));
+        assert!(feed.contains(
+            "<guid isPermaLink=\"false\">https://example.com/#/blog/philosophy/on-attention</guid>"
+        ));
         assert!(feed.contains("<pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate>"));
         assert!(
             !feed.contains("Meditations"),
