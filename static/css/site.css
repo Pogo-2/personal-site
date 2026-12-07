@@ -49,6 +49,33 @@ body.ready #fade { opacity: 0; pointer-events: none; }
 .ui { opacity: 0; transition: opacity 1.6s ease 1.4s; }
 body.ready .ui { opacity: 1; }
 
+/* ------------------------------------------- without the landscape --- */
+/* When WebGL2 is unavailable, the scene fails, or it's slow to load, a
+   painted sky-mist-grass background stands in for it (see showWithoutScene
+   in js/main.js, and the <noscript> block in index.html). */
+.painted-bg,
+body.no-scene {
+  background:
+    radial-gradient(120% 60% at 70% 38%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #d6dad8 0%, #c8cfcb 34%, #9fb59a 50%, #4f8a46 62%, #2f6d2a 82%, #1f5420 100%);
+}
+body.no-scene #scene { visibility: hidden; }
+body.no-scene #fade { opacity: 0; pointer-events: none; }
+.scene-note {
+  position: fixed;
+  left: 50%; bottom: 0.9rem;
+  z-index: 4;
+  margin: 0;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+body.no-scene .menu-hint { display: none; }
+.noscript-links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; pointer-events: auto; }
+
 /* -------------------------------------------------------------- header --- */
 .site-header {
   position: fixed;
