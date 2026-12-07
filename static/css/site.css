@@ -624,19 +624,19 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
-    gap: 0 0.85rem;
+    gap: 0 0.6rem;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    /* Fade the right edge, hinting there's more to scroll to. */
+  }
+  /* Only when it doesn't fit (js/pages.js sets .overflowing): fade the
+     right edge, hinting there's more to scroll to. */
+  .site-nav.overflowing {
     mask-image: linear-gradient(90deg, #000 85%, transparent);
     -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
     padding-right: 1.5rem;
   }
   .site-nav::-webkit-scrollbar { display: none; }
-  .site-nav a { flex: none; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.06em; }
-  .site-nav .nav-button { padding: 0 0.7rem; }
+  .site-nav a { flex: none; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.05em; }
+  .site-nav .nav-button { padding: 0 0.6rem; }
 }
-/* When everything fits, drop the fade and its padding. */
-@media (min-width: 24rem) and (max-width: 40rem) {
-  .site-nav { mask-image: none; -webkit-mask-image: none; padding-right: 0; }
 }

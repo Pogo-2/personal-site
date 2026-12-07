@@ -165,6 +165,14 @@ export function initPages() {
   measureGutter();
   window.addEventListener('resize', measureGutter);
 
+  // On phones the nav is one row that scrolls sideways; mark it when it
+  // doesn't fit, so CSS can hint there's more.
+  const nav = document.querySelector('.site-nav');
+  const checkNav = () => nav?.classList.toggle('overflowing', nav.scrollWidth > nav.clientWidth + 1);
+  checkNav();
+  window.addEventListener('resize', checkNav);
+  document.fonts?.ready.then(checkNav);
+
   panel.querySelector('.close').addEventListener('click', () => navigate(''));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current) navigate('');
