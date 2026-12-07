@@ -30,7 +30,10 @@ const MIST = params.has('mist') ? Number(params.get('mist')) : 0.75;
 const QUALITY_PARAM = params.get('quality');
 // ?fps=<n> sets the frame-rate cap (default 30). The camera moves so slowly
 // that higher rates look the same and only cost GPU time and battery.
-const TARGET_FPS = params.has('fps') ? Math.max(1, Number(params.get('fps'))) : 30;
+// Phones: a touch screen whose shorter side is under 600 CSS px. They get the
+// lightest quality preset and a lower frame cap, to save battery and heat.
+const PHONE = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const TARGET_FPS = params.has('fps') ? Math.max(1, Number(params.get('fps'))) : PHONE ? 24 : 30;
 // While a page is open the scene is blurred behind it, so it can update less often.
 const PANEL_FPS = Math.min(TARGET_FPS, 15);
 // Visitors who ask their OS for reduced motion get a still landscape.
@@ -143,7 +146,7 @@ function createContext() {
 
 /**
  * Identify the GPU and pick a quality level for it:
- *  - low: software rendering (no usable GPU, or one the browser blocks)
+ *  - low: software rendering (no usable GPU, or one the browser blocks), and phones
  *  - medium: integrated and mobile GPUs
  *  - high: everything else (discrete GPUs, Apple M-series via ANGLE)
  */
@@ -151,7 +154,7 @@ function detectGpu(gl, software) {
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const renderer = String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown');
   let tier = 'high';
-  if (software || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) {
+  if (software || PHONE || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) {
     tier = 'low';
   } else if (
     // Intel (except Arc), AMD APUs, phone and tablet GPUs, and Safari's
