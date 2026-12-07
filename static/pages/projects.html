@@ -112,8 +112,9 @@
     <h3>rust_http_server</h3>
     <p>
       The HTTP server that serves this site, written from scratch in Rust. It
-      handles correct MIME types, range requests for streaming audio, caching
-      headers, and OpenTelemetry logs shipped to PostHog. It runs in Docker.
+      handles correct MIME types, range requests for streaming audio, ETags
+      and 304s, security headers, connection limits and timeouts, and
+      OpenTelemetry logs shipped to PostHog. It runs in Docker.
     </p>
     <p><a href="https://github.com/Pogo-2/rust_http_server" rel="noopener">Source on GitHub</a></p>
     <ul class="tags">
@@ -129,15 +130,16 @@
     <p>
       Group calls where the relay server can't listen in: a QUIC-based
       selective forwarding unit in Rust, with ChaCha20-Poly1305 encryption
-      on every media packet, X25519 key exchange, Ed25519 identities and
-      sender-key rotation when people join or leave. The desktop app uses
+      on every media packet, a post-quantum hybrid key exchange (X25519 +
+      ML-KEM-768, the FIPS 203 standard), Ed25519 identities and sender-key
+      rotation when people join or leave. The desktop app uses
       Tauri and React. The core follows Clean Architecture.
     </p>
     <p><a href="https://github.com/Pogo-2/VoiceChat" rel="noopener">Source on GitHub</a></p>
     <ul class="tags">
       <li>Rust</li>
       <li>QUIC</li>
-      <li>Cryptography</li>
+      <li>Post-quantum cryptography</li>
       <li>Tauri</li>
       <li>React</li>
     </ul>

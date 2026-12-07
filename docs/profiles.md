@@ -58,7 +58,7 @@ APIs, integrations and workflow automation. **Open to contract work.**
   Terraform and GitHub Actions to AWS.
 - [`rust_http_server`](https://github.com/Pogo-2/rust_http_server): the HTTP
   server that hosts it, written from scratch in Rust.
-- `VoiceChat`: end-to-end encrypted group calls over QUIC, in Rust, with a Tauri desktop app.
+- `VoiceChat`: end-to-end encrypted group calls over QUIC, in Rust, with a post-quantum hybrid key exchange (X25519 + ML-KEM-768) and a Tauri desktop app.
 ```
 
 ### Profile settings
