@@ -230,6 +230,61 @@ function createTargets(gl, { hdr, msaa, mistScale }) {
 
 // --- Terrain generation ------------------------------------------------------
 
+/**
+ * Plan each seagull's flight, once at startup: a circle out in front of the
+ * viewer, a little below eye level, lifted wherever it needs to be so the
+ * whole circle (with its bob and banked wingspan) stays well clear of the
+ * ground. `heightAt(x, z)` is the terrain height. Per gull, two vec4s:
+ * (centre x, y, z, radius) and (speed m/s, turn direction ±1, start angle, seed).
+ */
+function gullFlights(count, camera, heightAt) {
+  const CLEARANCE = 8; // metres between the lowest point of the flight and the ground
+  const BOB = 2.5; // matches the up-and-down drift in gullVS
+  const MAX_LIFT = 10; // metres a circle may be raised above its planned height
+  let seed = 0x9e3779b9;
+  const rand = () => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+  // Highest ground (or sea) under a circle, sampled around it and a little either side.
+  const groundUnder = (cx, cz, radius) => {
+    let ground = Math.max(heightAt(cx, cz), 0);
+    for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * 2 * Math.PI;
+      for (const r of [radius - 4, radius, radius + 4]) {
+        ground = Math.max(ground, heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r));
+      }
+    }
+    return ground;
+  };
+  const out = new Float32Array(count * 8);
+  for (let i = 0; i < count; i++) {
+    // Try a few spots and keep the first that's clear near the height we want
+    // (climbing at most MAX_LIFT), so gulls stay close and low enough to see;
+    // if none is, lift the one that needs it least.
+    let best = null;
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const bearing = PAN_CENTER + (rand() - 0.5) * 0.9;
+      const d = rand();
+      const dist = 35 + (170 - 35) * d * d;
+      const cx = camera[0] + Math.sin(bearing) * dist;
+      const cz = camera[2] - Math.cos(bearing) * dist;
+      const radius = 14 + 31 * rand();
+      const want = camera[1] - 14 + 20 * rand();
+      const floor = groundUnder(cx, cz, radius) + CLEARANCE + BOB;
+      const lift = Math.max(0, floor - want);
+      const candidate = { cx, cz, radius, cy: Math.max(want, floor), lift };
+      if (!best || lift < best.lift || lift <= MAX_LIFT) best = candidate;
+      if (lift <= MAX_LIFT) break;
+    }
+    const { cx, cy, cz, radius } = best;
+    const speed = 7.5 + 3 * rand();
+    const turn = rand() < 0.5 ? -1 : 1;
+    out.set([cx, cy, cz, radius, speed, turn, rand() * 2 * Math.PI, rand() * 100], i * 8);
+  }
+  return out;
+}
+
 /** Download and compile the wasm once; the page and every worker instantiate it. */
 async function compileWasm(url) {
   const response = await fetch(url);
@@ -450,6 +505,9 @@ async function main() {
   gl.bindVertexArray(gullVao);
   buffer(gl.ARRAY_BUFFER, new Float32Array(gullMesh));
   attrib(0, 3, 12, 0);
+  buffer(gl.ARRAY_BUFFER, gullFlights(gullCount, camera, wasm.scene_height));
+  attrib(1, 4, 32, 0, { divisor: 1 });
+  attrib(2, 4, 32, 16, { divisor: 1 });
 
   const emptyVao = gl.createVertexArray(); // fullscreen passes make their own vertices
   gl.bindVertexArray(null);
@@ -577,10 +635,7 @@ async function main() {
 
     draw('grass', grassVao, () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, bladeCount));
     if (gullCount > 0) {
-      draw('gull', gullVao, (p) => {
-        gl.uniform1f(p.locations.uGullHeading, PAN_CENTER);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, gullVertexCount, gullCount);
-      });
+      draw('gull', gullVao, () => gl.drawArraysInstanced(gl.TRIANGLES, 0, gullVertexCount, gullCount));
     }
     draw('terrain', terrainVao, () => gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0));
     draw('sea', seaVao, () => {

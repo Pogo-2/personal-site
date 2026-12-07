@@ -566,35 +566,31 @@ void main() {
 
 // ---------------------------------------------------------------- seagulls ---
 // A few gulls circling over the cove. One tiny mesh (8 triangles) drawn once
-// per gull; everything about each gull (where it circles, how high, how fast,
-// when it flaps) comes from a hash of its instance number, and the flight,
-// banking and wingbeat are computed here, so there's no per-frame CPU work.
+// per gull. Each gull's circle is planned once on the CPU (gullFlights in
+// main.js), which checks the terrain so the circle stays clear of the ground;
+// the flight, banking and wingbeat are computed here, so there's no
+// per-frame CPU work.
 //
 // Mesh vertices (aV): x = across the wings (-1 left .. 1 right, x0.72 m),
 // y = along the body (+ forward), z = 0 body/wing root, 1 elbow, 2 wingtip.
 export const gullVS = VS_HEADER + /* glsl */ `
 layout(location = 0) in vec3 aV;
-uniform float uGullHeading; // the camera's central view direction (yaw, radians)
+layout(location = 1) in vec4 aCircle; // centre xyz, radius (m)
+layout(location = 2) in vec4 aFlight; // speed (m/s), turn direction (±1), start angle, seed
 out vec3 vPos;
 out float vPart;
 
 float ghash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 
 void main() {
-  float id = float(gl_InstanceID);
-  float h1 = ghash(id), h2 = ghash(id + 7.1), h3 = ghash(id + 13.3);
-  float h4 = ghash(id + 19.7), h5 = ghash(id + 23.9), h6 = ghash(id + 31.1);
+  float id = aFlight.w;
+  float h2 = ghash(id + 7.1), h3 = ghash(id + 13.3);
 
-  // Each gull circles a point out in front of the viewer, over the water.
-  float bearing = uGullHeading + (h1 - 0.5) * 0.9;
-  float dist = mix(35.0, 170.0, h2 * h2);
-  vec3 centre = vec3(uCam.x + sin(bearing) * dist, 0.0, uCam.z - cos(bearing) * dist);
-  // A little below eye level, so they show against the cove and mist.
-  centre.y = max(uCam.y + mix(-14.0, 6.0, h4), 10.0);
-  float radius = mix(14.0, 45.0, h3);
-  float speed = mix(7.5, 10.5, h5);                 // m/s
-  float turn = (h6 < 0.5 ? -1.0 : 1.0) * speed / radius;
-  float a = h1 * 6.2832 + uTime * turn;
+  vec3 centre = aCircle.xyz;
+  float radius = aCircle.w;
+  float speed = aFlight.x;
+  float turn = aFlight.y * speed / radius;
+  float a = aFlight.z + uTime * turn;
 
   vec3 pos = centre + vec3(cos(a), 0.0, sin(a)) * radius;
   pos.y += sin(uTime * 0.35 + id * 1.7) * 2.5;      // drift up and down on the breeze
