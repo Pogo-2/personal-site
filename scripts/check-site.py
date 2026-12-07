@@ -48,7 +48,7 @@ for path in sorted((STATIC / "pages").glob("*.html")) + [STATIC / "index.html"]:
         if name not in pages:
             errors.append(f"{path.relative_to(ROOT)} links to '#/{name}', which isn't in PAGES")
 
-# US-style phone numbers in text files: (817) 522-8389, 817-522-8389, 817.522.8389.
+# US-style phone numbers in text files, e.g. (555) 010-0199, 555-010-0199, 555.010.0199.
 phone = re.compile(r"(?<![\w.-])\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\w-])")
 for path in sorted(STATIC.rglob("*")):
     if path.suffix.lower() not in {".html", ".js", ".css", ".txt", ".xml", ".json", ".md", ".svg"}:
