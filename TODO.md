@@ -1,0 +1,106 @@
+# TODO
+
+This is the working backlog for making bengermany.com sell Ben for contract
+backend work. Background is in `docs/strategy.md` and
+`docs/information-architecture.md`.
+
+How it's used:
+
+- This file lives on the `docs/roadmap` branch, and feature PRs never touch it.
+- Each feature is a PR from a `feat/*` or `fix/*` branch into **`develop`**. Some PRs are stacked on #3.
+- Nothing is merged without Ben. Merging `develop` into `main` deploys everything in one build.
+
+## P0: before applications go out
+
+- [x] `fix/remove-test-post` (#2): unpublish the live test blog post ("somthing somthing…")
+- [x] `feat/hero-nav` (#3): real headline, value line, availability, call-to-action buttons; visible before the landscape renders
+- [x] `feat/hero-nav` (#3): a visible header nav (Experience, Projects, Services, About, Blog, Resume), responsive
+- [x] `feat/about` (#6): real About copy with contact links (email, LinkedIn, GitHub)
+- [x] `feat/experience` (#4): Experience page (roles, achievements, skills, education)
+- [x] `feat/resume` (#5): printable Resume page and PDF download (no phone number)
+- [x] `feat/projects` (#7): case-study cards, replacing the placeholder card
+- [x] `feat/services` (#8): "Hire me" page (offerings, engagement model, contact)
+- [x] `feat/seo-meta` (#9): description/OG/Twitter tags, OG image, favicon, robots.txt, sitemap, JSON-LD
+- [x] `feat/fallback` (#10, stacked on #3): usable site without WebGL2 / after a slow load; `<noscript>` hero
+
+## P1: polish and reach
+
+- [x] Crawlable content: plain copies of each page at `/about/`, `/experience/`, ... built at image build time, plus the sitemap (#19)
+- [x] Show text sooner after load (#14); header and hero contrast scrims (#3)
+- [x] Accessibility: axe audit, with the closed panel made inert and controls put in landmarks (#20); resume `main` landmark (#5)
+- [x] First mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11); see **Mobile device compatibility** for the rest
+- [ ] Contact: copy-email button, `mailto` with a subject
+- [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
+- [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
+- [ ] Analytics on call-to-action clicks (resume download, contact)
+
+## Mobile device compatibility
+
+Recruiters often open links on their phones. So far the site has been checked only at a 390×844 window in desktop Edge, which is not a real phone.
+
+- [ ] **Real-device pass**: iPhone Safari (iOS 17+), Android Chrome on a mid-range phone, and an iPad. Check load time, frame rate and heat/battery after 2 minutes, and that the text is readable.
+- [ ] **Landscape on phones**:
+  - Use the `low` quality preset on phones (coarse pointer + small screen), not only `medium`.
+  - Lower the frame cap (for example 20 fps).
+  - Pause rendering when the tab is hidden or the page is scrolled away, if that isn't done already.
+  - Watch wasm and WebGL memory limits on iOS Safari (tabs get killed when they use too much).
+- [ ] **Viewport height**: use `100dvh` / `svh` instead of `100vh`, so the hero buttons and the book controls aren't hidden behind the iOS Safari toolbar.
+- [ ] **Safe areas**: add `viewport-fit=cover` and `env(safe-area-inset-*)` padding for the header, the hero and the sound button on notched phones.
+- [ ] **Touch**:
+  - Press-and-hold for the radial menu clashes with iOS's long-press callout and text selection. Check `-webkit-touch-callout: none` and that a press-and-hold never triggers a page action by accident.
+  - The visible nav is the primary navigation on phones. Consider hiding the "click and hold" hint and the radial menu on touch.
+- [ ] **Nav on phones**: it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
+- [ ] **Tap targets**: at least 44×44 px for nav links, buttons, the × close button and the sound button.
+- [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
+- [ ] **Landscape orientation** on phones: the hero shouldn't overflow, and the panel and book should be usable.
+- [ ] **Blog book view on phones**: swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
+- [ ] **Resume PDF on phones**: opens inline (needs Pogo-2/rust_http_server#1 for `application/pdf`).
+
+## Post-quantum encryption
+
+- [ ] **VoiceChat: hybrid post-quantum key exchange.** Seal sender keys with X25519 + ML-KEM-768 (FIPS 203), combining both shared secrets with a KDF, so recorded calls stay safe against a future quantum computer ("harvest now, decrypt later"). Keep Ed25519 for identity for now; ML-DSA (FIPS 204) signatures can follow.
+  - Rust options: the `ml-kem` crate (RustCrypto) or `aws-lc-rs`. Check that `rustls`/Quinn use the `X25519MLKEM768` TLS group for the QUIC transport (rustls supports it with `aws-lc-rs`).
+  - Add a test proving that a recipient without the ML-KEM key cannot open a sealed sender key, and a protocol version bump.
+  - Afterwards: write it up as a blog post and add "post-quantum" to the project card.
+- [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
+  - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
+  - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
+  - **Fix (Ben, about 5 minutes, no code):** in Cloudflare set **SSL/TLS → Full (strict)**, then set `cloudflare_proxied = true` in `infra/terraform.tfvars` and `terraform apply`. Cloudflare's edge then serves TLS 1.3 with hybrid post-quantum key exchange, plus caching. The steps are already in README → Custom domain.
+  - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
+
+## Next up
+
+- [ ] `test-env.ps1`: also run `build-pages.py` once #16 and #19 are both in
+- [ ] Copy-email button and `mailto` subject on every contact link
+- [ ] Lighthouse/axe run on the merged site; fix anything below 90
+
+## P2: later
+
+- [ ] Testimonials section (needs quotes)
+- [ ] Per-company hero variants (`?for=<company>`)
+- [ ] Uses / now page
+
+## Also opened
+
+- #16 `scripts/test-env.ps1`: run all open PRs merged together locally, without Docker (`-ServerPrs` includes the server PRs)
+- #18 Content-Security-Policy (tested on every page and in both blog views, with no violations)
+- Pogo-2/rust_http_server#2: connection limit, timeouts, request-size cap (DoS hardening)
+- Pogo-2/rust_http_server#3: security headers (HSTS, Referrer-Policy, X-Frame-Options, Permissions-Policy, COOP)
+
+- Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
+
+## Needs Ben
+
+- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
+
+- [ ] Review and merge PRs into `develop`, then merge `develop` into `main` to deploy (#1–#4 merged into develop)
+- [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
+- [ ] Merge `fix/remove-test-post`, and check that publish-content ran
+- [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
+- [ ] Rates: list them, or leave them off (currently off)
+- [ ] Recommendations or quotes for testimonials; a headshot if wanted
+- [ ] Publish the draft blog posts when ready (Ben likes them as they are; they stay `draft = true` for now). Publish #15 only after rust_http_server#2 is deployed
+- [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos (copy ready in `docs/profiles.md`)
+- [ ] LinkedIn: align the headline and About section with the site's messaging (copy ready in `docs/profiles.md`)
+- [x] VoiceChat: crates renamed to `voicechat-*` throughout history and force-pushed; description added; linked from Projects (#22)
+- [ ] Re-check the link preview after deploying (LinkedIn Post Inspector)

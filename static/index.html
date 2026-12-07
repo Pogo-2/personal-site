@@ -2,39 +2,112 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content Security Policy: the browser runs only this site's own scripts
+       (so blog HTML or a compromised dependency can't run code), and connects
+       only to this site and the blog's content domain. 'wasm-unsafe-eval'
+       allows compiling the terrain wasm, nothing else. If the content-base
+       below changes, change it here too. (frame-ancestors can't be set in a
+       meta tag; the server sends X-Frame-Options instead.) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://content.bengermany.com; connect-src 'self' https://content.bengermany.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Your name or site name. Page titles become "About · <this>". -->
   <title>Ben Germany</title>
+  <meta name="description" content="Ben Germany is a senior backend engineer in Dallas, Texas, available for contract work: Python, C#/.NET, APIs, integrations and workflow automation.">
+  <link rel="canonical" href="https://bengermany.com/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#10201a">
+
+  <!-- Link previews (LinkedIn, Slack, iMessage, X...). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ben Germany">
+  <meta property="og:title" content="Ben Germany, Senior Backend Engineer">
+  <meta property="og:description" content="Python and C#/.NET backend engineer available for contract work: APIs, integrations and workflow automation.">
+  <meta property="og:url" content="https://bengermany.com/">
+  <meta property="og:image" content="https://bengermany.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ben Germany, Senior Backend Engineer, over a misty green coastal landscape">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Structured data for search engines. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Ben Germany",
+    "alternateName": "Benjamin Germany",
+    "jobTitle": "Senior Backend Engineer",
+    "url": "https://bengermany.com/",
+    "email": "mailto:germanyben64@gmail.com",
+    "address": { "@type": "PostalAddress", "addressLocality": "Dallas", "addressRegion": "TX", "addressCountry": "US" },
+    "knowsAbout": ["Python", "C#", ".NET", "FastAPI", "Django", "ASP.NET Core", "PostgreSQL", "SQL Server", "Azure", "Docker", "Kubernetes", "REST APIs"],
+    "sameAs": ["https://www.linkedin.com/in/ben-germany/", "https://github.com/Pogo-2"]
+  }
+  </script>
   <!-- Where published blog posts are served from (content.<domain>, see
        README, Blog). Not part of this image: posts publish without a redeploy. -->
   <meta name="content-base" content="https://content.bengermany.com">
+  <link rel="alternate" type="application/rss+xml" title="Ben Germany: all posts" href="https://content.bengermany.com/feeds/all.xml">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/book.css">
+  <!-- Without JavaScript there's no landscape and no page panel: show the
+       header and hero over a painted background, with links that work. -->
+  <noscript>
+    <style>
+      #fade, .menu-hint, .sound-control, .hero .cta, .site-nav { display: none !important; }
+      .ui { opacity: 1 !important; }
+    </style>
+  </noscript>
 </head>
 <body>
+  <noscript><div class="painted-bg" style="position: fixed; inset: 0"></div></noscript>
   <canvas id="scene" aria-hidden="true"></canvas>
 
   <header class="site-header ui">
     <a class="site-name" href="#/">Ben Germany</a>
-    <!-- Visually hidden: the radial menu is the visible navigation, but these
-         keep the pages reachable by keyboard and screen readers. -->
-    <nav aria-label="Pages" class="sr-only">
+    <!-- The visible navigation. The radial menu (click and hold on the
+         landscape) offers the same pages; keep both in sync with PAGES in
+         js/pages.js and MENU_ITEMS in js/main.js. -->
+    <nav class="site-nav" aria-label="Pages">
+      <a href="#/experience" data-page="experience">Experience</a>
       <a href="#/projects" data-page="projects">Projects</a>
-      <a href="#/blog" data-page="blog">Blog</a>
+      <a href="#/services" data-page="services">Hire me</a>
       <a href="#/about" data-page="about">About</a>
+      <a href="#/blog" data-page="blog">Blog</a>
+      <a class="nav-button" href="#/resume" data-page="resume">Resume</a>
     </nav>
   </header>
 
-  <section class="hero ui">
-    <h1>Ben Germany</h1>
-    <p>Just another Human</p>
+  <section class="hero ui" aria-labelledby="hero-name">
+    <p class="availability"><span class="dot" aria-hidden="true"></span>Available for contract work</p>
+    <h1 id="hero-name">Ben Germany</h1>
+    <p class="role">Senior Backend Engineer</p>
+    <p class="pitch">
+      I design and ship APIs, integrations and workflow automation in Python
+      and C#/.NET, from stakeholder requirements through to production support.
+    </p>
+    <div class="cta">
+      <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+      <a class="button" href="#/experience">See my experience</a>
+      <a class="button" href="#/resume">Resume</a>
+    </div>
+    <noscript>
+      <p class="noscript-links">
+        <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+        <a class="button" href="resume/">Resume</a>
+        <a class="button" href="https://www.linkedin.com/in/ben-germany/">LinkedIn</a>
+        <a class="button" href="https://github.com/Pogo-2">GitHub</a>
+      </p>
+    </noscript>
   </section>
 
-  <p class="menu-hint ui">click and hold anywhere</p>
+  <!-- A pointer instruction: screen readers use the header nav instead. -->
+  <p class="menu-hint ui" aria-hidden="true">click and hold anywhere</p>
 
   <!-- Nature sounds: on/off button, and a volume slider that slides out on
        hover. Sound starts on the first click or key press. -->
-  <div class="sound-control ui">
+  <div class="sound-control ui" role="region" aria-label="Nature sounds">
   <input id="volume" class="volume" type="range" min="0" max="100" step="1" value="20" aria-label="Nature sounds volume">
   <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true" aria-label="Mute nature sounds">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -45,13 +118,14 @@
   </button>
   </div>
 
-  <main id="panel" class="panel" aria-hidden="true">
+  <!-- `inert` while closed, so keyboard focus can't land on hidden controls. -->
+  <main id="panel" class="panel" aria-hidden="true" inert>
     <button class="close" type="button" aria-label="Close">&times;</button>
     <article class="panel-body"></article>
   </main>
 
   <!-- White screen that fades away once the landscape is rendered. -->
-  <div id="fade"><p class="message"></p></div>
+  <div id="fade" aria-hidden="true"><p class="message"></p></div>
   <div id="stats" class="hidden"></div>
 
   <script type="module" src="js/main.js"></script>

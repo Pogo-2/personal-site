@@ -39,15 +39,43 @@ a { color: inherit; }
   background: #fff;
   display: grid;
   place-items: center;
-  transition: opacity 2.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 body.ready #fade { opacity: 0; pointer-events: none; }
 #fade .message { color: #3a4a42; font: 15px/1.5 var(--serif); max-width: 32em; text-align: center; padding: 0 1.5em; }
 #fade.error { opacity: 1 !important; pointer-events: auto; }
 
-/* The header and intro appear once the scene has mostly faded in. */
-.ui { opacity: 0; transition: opacity 1.6s ease 1.4s; }
+/* The header and intro appear as the scene fades in: quickly, since for
+   most visitors the text is the point. */
+.ui { opacity: 0; transition: opacity 0.9s ease 0.4s; }
 body.ready .ui { opacity: 1; }
+
+/* ------------------------------------------- without the landscape --- */
+/* When WebGL2 is unavailable, the scene fails, or it's slow to load, a
+   painted sky-mist-grass background stands in for it (see showWithoutScene
+   in js/main.js, and the <noscript> block in index.html). */
+.painted-bg,
+body.no-scene {
+  background:
+    radial-gradient(120% 60% at 70% 38%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #d6dad8 0%, #c8cfcb 34%, #9fb59a 50%, #4f8a46 62%, #2f6d2a 82%, #1f5420 100%);
+}
+body.no-scene #scene { visibility: hidden; }
+body.no-scene #fade { opacity: 0; pointer-events: none; }
+.scene-note {
+  position: fixed;
+  left: 50%; bottom: 0.9rem;
+  z-index: 4;
+  margin: 0;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+body.no-scene .menu-hint { display: none; }
+.noscript-links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; pointer-events: auto; }
 
 /* -------------------------------------------------------------- header --- */
 .site-header {
@@ -61,6 +89,15 @@ body.ready .ui { opacity: 1; }
   padding: 1.4rem clamp(1.2rem, 4vw, 3rem);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
 }
+/* Darkens the bright sky behind the nav, so the links stay readable. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -2.5rem;
+  z-index: -1;
+  background: linear-gradient(rgba(10, 22, 18, 0.38), rgba(10, 22, 18, 0));
+  pointer-events: none;
+}
 .site-name {
   font: 1.15rem/1 var(--serif);
   letter-spacing: 0.04em;
@@ -70,19 +107,33 @@ body.ready .ui { opacity: 1; }
 /* On the home view the hero already shows the name, so only show this
    (as a way back home) while a page is open. */
 body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
-.site-header nav { display: flex; gap: clamp(1rem, 3vw, 2.2rem); }
-.site-header nav a {
-  font-size: 0.82rem;
-  letter-spacing: 0.16em;
+.site-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem clamp(0.9rem, 2.2vw, 1.9rem); }
+.site-nav a {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--ink-soft);
   padding: 0.35rem 0;
   border-bottom: 1px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
-.site-header nav a:hover,
-.site-header nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.site-nav a:hover,
+.site-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.site-nav .nav-button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.site-nav .nav-button:hover,
+.site-nav .nav-button[aria-current] { border-color: var(--accent); background: rgba(14, 26, 22, 0.5); }
+/* The blog's book view has its own toolbar (view toggle, close) in the
+   top-right corner, so the nav steps aside while it's open. */
+.site-nav { transition: opacity 0.3s, visibility 0.3s; }
+body.book-open .site-nav { opacity: 0; visibility: hidden; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
@@ -91,19 +142,65 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   left: clamp(1.2rem, 4vw, 3rem);
   bottom: clamp(1.5rem, 7vh, 4.5rem);
   z-index: 5;
-  max-width: 34rem;
+  max-width: 36rem;
   pointer-events: none; /* presses go through to the landscape (radial menu) */
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.4);
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
+/* A soft shadow behind the text, so it stays readable over bright mist. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -5rem -7rem -4rem -6rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(10, 22, 18, 0.42), rgba(10, 22, 18, 0));
+  pointer-events: none;
+}
 .hero h1 {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.3rem;
   font: 400 clamp(2.4rem, 6vw, 4.2rem)/1.05 var(--serif);
   letter-spacing: 0.01em;
 }
 .hero p { margin: 0; color: var(--ink-soft); font-size: 1.05rem; }
+.hero .role { color: var(--ink); font: 400 clamp(1.15rem, 2.4vw, 1.5rem)/1.3 var(--serif); letter-spacing: 0.02em; }
+.hero .pitch { margin-top: 0.7rem; max-width: 32rem; }
+.hero .availability {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero .dot {
+  width: 0.5rem; height: 0.5rem;
+  border-radius: 50%;
+  background: #8fe388;
+  box-shadow: 0 0 0 0 rgba(143, 227, 136, 0.6);
+  animation: pulse 2.4s ease-out infinite;
+}
+@keyframes pulse { 70%, 100% { box-shadow: 0 0 0 0.5rem rgba(143, 227, 136, 0); } }
 .hero code { font-size: 0.85em; }
-body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay: 0s; }
+.cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.3rem; pointer-events: auto; }
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink);
+  font: 500 0.92rem/1.2 var(--sans);
+  text-decoration: none;
+  text-shadow: none;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.button:hover { background: rgba(14, 26, 22, 0.6); border-color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #10201a; font-weight: 600; }
+.button.primary:hover { background: #e0f2bf; }
+body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay: 0s; pointer-events: none; }
+body.panel-open .hero .cta { pointer-events: none; }
 
 /* --------------------------------------------------------------- panel --- */
 .panel {
@@ -113,6 +210,9 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
   width: min(36rem, 100vw);
   box-sizing: border-box;
   overflow-y: auto;
+  /* Always leave room for the scrollbar, so the layout (and the nav lined up
+     with it) doesn't shift between short and long pages. */
+  scrollbar-gutter: stable;
   padding: 5.5rem clamp(1.4rem, 4vw, 3rem) 3rem;
   background: var(--glass);
   border-left: 1px solid var(--glass-edge);
@@ -124,6 +224,21 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .panel.open { opacity: 1; transform: none; pointer-events: auto; }
+/* With a page open, line the nav up with the panel's content column: its
+   left edge with the page heading, its right edge with the close button.
+   (The panel is min(36rem, 100vw) wide with clamp(1.4rem, 4vw, 3rem) padding;
+   on narrow screens the header stacks instead, see the media query below.) */
+@media (min-width: 52.01rem) {
+  body.panel-open .site-nav {
+    box-sizing: border-box;
+    /* --panel-gutter: the panel's scrollbar width (0 for overlay scrollbars),
+       measured in js/pages.js. */
+    width: calc(36rem - 2 * clamp(1.4rem, 4vw, 3rem) - var(--panel-gutter, 0px));
+    margin-right: var(--panel-gutter, 0px);
+    justify-content: space-between;
+    column-gap: 0;
+  }
+}
 .panel .close {
   position: absolute;
   top: 5.4rem; right: clamp(1.2rem, 4vw, 3rem);
@@ -138,10 +253,30 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
 }
 .panel .close:hover { background: rgba(255, 255, 255, 0.08); }
 /* Keep the nav readable above the panel on narrow screens. */
-@media (max-width: 40rem) {
-  .site-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+@media (max-width: 52rem) {
+  .site-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding-top: 1rem; }
+  /* The name isn't shown on the home view, so don't leave a gap for it. */
+  body:not(.panel-open) .site-name { display: none; }
+  /* The panel is full width here and scrolls under the header: give the
+     header a solid backing so the two don't overlap. */
+  body.panel-open .site-header {
+    background: rgba(14, 26, 22, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--glass-edge);
+    padding-bottom: 0.8rem;
+  }
   .panel { padding-top: 8rem; }
   .panel .close { top: 7.7rem; }
+}
+@media (max-width: 40rem) {
+  .site-nav a { font-size: 0.72rem; letter-spacing: 0.1em; }
+  .hero { right: 1.2rem; bottom: 4rem; }
+  .hero .pitch { font-size: 0.98rem; }
+  .button { padding: 0.55rem 0.95rem; font-size: 0.88rem; }
+  .menu-hint { display: none; }
+  /* On phones the sound button would sit on top of page text. */
+  body.panel-open .sound-control { opacity: 0; visibility: hidden; }
 }
 
 /* ------------------------------------------------------- page content --- */
@@ -151,6 +286,11 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
 .panel-body a { color: var(--accent); text-underline-offset: 3px; }
 .panel-body .lede { font-size: 1.1rem; color: var(--ink); }
 .panel-body .meta { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* Resume page. */
+.glance { padding-left: 1.2rem; }
+.glance li { margin: 0.45rem 0; }
+.contact-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 0; list-style: none; }
 
 .cards { display: grid; gap: 1rem; margin-top: 1.5rem; }
 .card {
@@ -169,6 +309,23 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
   background: rgba(207, 231, 166, 0.14);
   color: var(--accent);
 }
+
+/* Experience and resume entries. */
+.entry { margin-top: 1.8rem; }
+.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.entry-head h2 { margin: 0; }
+.entry-head .dates { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--ink-faint); }
+.entry-role { margin: 0.1rem 0 0.3rem; font-style: italic; }
+.entry ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.entry li { margin: 0.3rem 0; }
+.panel-body strong { color: var(--ink); font-weight: 600; }
+.skills { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0.6rem 0 0; }
+.skills dt { color: var(--ink); font-weight: 600; font-size: 0.92rem; }
+.skills dd { margin: 0; color: var(--ink-soft); }
+@media (max-width: 30rem) { .skills { grid-template-columns: 1fr; } .skills dd { margin-bottom: 0.5rem; } }
+.page-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2.2rem; }
+.panel-body .page-cta a { color: var(--ink); }
+.panel-body .page-cta a.primary { color: #10201a; }
 
 /* --------------------------------------------------------- radial menu --- */
 #scene { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -235,6 +392,12 @@ body.menu-used .menu-hint, body.panel-open .menu-hint { opacity: 0; transition-d
 .radial .stick { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(207, 231, 166, 0.8)); }
 body.menu-open, body.menu-open #scene { cursor: grabbing; }
 
+/* -------------------------------------------------------- hire me page --- */
+.cards.services { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.steps { padding-left: 1.3rem; }
+.steps li { margin: 0.55rem 0; }
+.steps strong { color: var(--ink); }
+
 /* -------------------------------------------------------- sound toggle --- */
 .sound-control {
   position: fixed;
@@ -297,7 +460,37 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
 
 @media (prefers-reduced-motion: reduce) {
   #fade, .ui, .panel, .hero { transition-duration: 0.01s; transition-delay: 0s; }
+  .hero .dot { animation: none; }
 }
+
+/* ------------------------------------------ plain copies of the pages --- */
+/* /experience/, /projects/, ... built by scripts/build-pages.py for search
+   engines and link previews: the same content, as an ordinary scrolling page. */
+html:has(body.static-page),
+body.static-page { height: auto; overflow: auto; }
+body.static-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #24382f 0%, #142820 40%, #0f1f19 100%) fixed;
+}
+body.static-page .site-name { opacity: 1; visibility: visible; display: inline; }
+.static-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.4rem clamp(1.2rem, 4vw, 2rem);
+}
+.static-body { max-width: 42rem; margin: 0 auto; padding: 1.5rem clamp(1.2rem, 4vw, 2rem) 2rem; }
+.static-footer {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.2rem, 4vw, 2rem) 3rem;
+  font-size: 0.9rem;
+}
+.static-footer a { color: var(--accent); }
 
 /* ---------------------------------------------------- blog: standard view --- */
 .blog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
@@ -407,3 +600,9 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
 .post-nav a { max-width: 48%; text-decoration: none; color: var(--ink) !important; font-family: var(--serif); }
 .post-nav a:last-child { text-align: right; }
 .post-nav a span { display: block; font: 0.72rem/1.6 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* ------------------------------------------------------- project cards --- */
+.card h3 { margin: 0 0 0.35rem; font: 400 1.2rem/1.3 var(--serif); color: var(--ink); }
+.card .meta { margin: 0 0 0.2rem; }
+.card p + p { margin-top: 0.5rem; }
+.panel-body h2 + .cards { margin-top: 0.8rem; }

@@ -1,6 +1,6 @@
-// Site pages (Projects, Blog, About), shown over the landscape.
+// Site pages, shown over the landscape.
 //
-// Projects and About are plain HTML fragments in static/pages/<name>.html,
+// Most pages are plain HTML fragments in static/pages/<name>.html,
 // shown in the frosted side panel. The Blog is dynamic (js/blog/): its posts
 // are published separately and shown either as a book or in the panel.
 //
@@ -9,14 +9,17 @@
 // has to reload.
 //
 // To add a page: create static/pages/<name>.html, add it to PAGES below and
-// to MENU_ITEMS in main.js (and the hidden nav in index.html).
+// to MENU_ITEMS in main.js (and the header nav in index.html).
 
 import { openBlog, closeBlog } from './blog/blog.js';
 
 export const PAGES = {
+  experience: 'Experience',
   projects: 'Projects',
-  blog: 'Blog',
+  services: 'Hire me',
   about: 'About',
+  blog: 'Blog',
+  resume: 'Resume',
 };
 
 const listeners = [];
@@ -69,6 +72,7 @@ export function initPages() {
   function showPanel() {
     panel.classList.add('open');
     panel.removeAttribute('aria-hidden');
+    panel.inert = false;
     document.body.classList.add('panel-open');
     panelOpen = true;
     update();
@@ -78,6 +82,7 @@ export function initPages() {
   function hidePanel() {
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
+    panel.inert = true;
     document.body.classList.remove('panel-open');
     panelOpen = false;
     update();
@@ -149,6 +154,16 @@ export function initPages() {
       openFragment(name);
     }
   }
+
+  // The panel's scrollbar width, so CSS can line the header nav up with the
+  // panel's content (0 where scrollbars overlay the content).
+  const measureGutter = () => {
+    const border = parseFloat(getComputedStyle(panel).borderLeftWidth) || 0;
+    const gutter = Math.max(0, panel.offsetWidth - panel.clientWidth - border);
+    document.documentElement.style.setProperty('--panel-gutter', `${gutter}px`);
+  };
+  measureGutter();
+  window.addEventListener('resize', measureGutter);
 
   panel.querySelector('.close').addEventListener('click', () => navigate(''));
   document.addEventListener('keydown', (e) => {

@@ -6,6 +6,7 @@ Dockerfile
 compose.yaml
 README.md
 scripts/
+!scripts/build-pages.py
 static/scene.wasm
 .env
 .env.example

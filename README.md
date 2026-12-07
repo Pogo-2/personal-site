@@ -15,7 +15,7 @@ site: it serves whatever folder its `STATIC_DIR` setting points at, here
 
 ```
 static/               # everything the browser gets (this is the site)
-  index.html          # page shell: site name, hidden nav, intro text
+  index.html          # page shell: site name, header nav, hero
   pages/              # content of the Projects and About pages
   css/site.css        # site styles: white fade-in, header, page panel, menu
   js/main.js          # loads the wasm, uploads to WebGL, render loop
@@ -70,6 +70,25 @@ server repo lives somewhere else, set `$env:SERVER_REPO` to its path first.
 Run `./scripts/build-wasm.ps1` again whenever you change anything in `scene/`.
 Everything else in `static/` is picked up on a browser refresh.
 
+### Testing open pull requests together
+
+`scripts/test-env.ps1` runs a throwaway copy of the site with the open pull
+requests merged in, with no Docker and without touching your working folder:
+
+```powershell
+./scripts/test-env.ps1               # every open PR into develop (and PRs stacked on them)
+./scripts/test-env.ps1 -Pr 5,7       # just these PRs
+./scripts/test-env.ps1 -Branch feat/x -Base main
+./scripts/test-env.ps1 -ServerPrs    # also merge rust_http_server's open PRs
+./scripts/test-env.ps1 -Clean        # remove the test checkouts
+```
+
+It checks out `origin/develop` into a git worktree in your temp folder, merges
+each PR (any that conflict are skipped and listed), builds the wasm and the blog
+(with drafts), runs `scripts/check-site.py`, then serves it all on
+http://127.0.0.1:8081 (`-Port` changes it) and opens your browser. It needs
+the GitHub CLI (`gh auth login`) to look up PRs. Ctrl+C stops it.
+
 You can also run any copy of the server directly:
 
 ```powershell
@@ -121,12 +140,15 @@ is defined in Terraform in `infra/`.
 push to main in rust_http_server ──► Publish image ──► ECR rust_http_server:{sha, latest}
 
 push to main in personal-site    ──► Deploy:
-    test (cargo test, clippy, wasm build)
+    test (fmt, cargo test, clippy, scripts/check-site.py, wasm build)
     └─► build this site's image on top of rust_http_server:latest
         ──► ECR personal-site:{sha, latest}
         ──► Lightsail deployment of personal-site:<sha>, waited on until it succeeds or fails
 ```
 
+- **Branches:** feature branches open pull requests into `develop`, which
+  is tested but never deployed. When a batch is ready, merge `develop` into
+  `main` to deploy it all in one build.
 - **Pull requests** run the tests only. **Run workflow** in the Actions tab
   deploys `main` on demand.
 - **No AWS keys in GitHub.** Workflows sign in with OpenID Connect, as roles
@@ -243,27 +265,36 @@ repositories first).
 
 ## Pages
 
-The site is one page: the landscape is always in the background, and Projects,
-Blog and About open in a frosted panel over it.
+The site is one page: the landscape is always in the background, and
+Experience, Projects, Hire me, About, Resume and the Blog open in a frosted
+panel over it. The home view's hero carries the pitch and call-to-action buttons.
 
-**Navigating is game-style:** press and hold anywhere on the landscape, and a
-ring of options (About, Projects, Blog, Home) appears around the cursor.
+**There are two ways to navigate.** The header nav is always visible. The
+game-style alternative: press and hold anywhere on the landscape, and a ring of
+options (Experience, Projects, Hire me, About, Blog, Home) appears around the cursor.
 Drag toward one and release to go there. Releasing in the middle closes the
 menu without choosing, and so does Escape. Home closes any open page.
 
 Under the hood, pages are addressed by URL hash (`/#/about`), so links can be
-shared, the back button works, and the landscape never reloads. Hidden nav
-links keep the pages reachable by keyboard and screen readers.
+shared, the back button works, and the landscape never reloads.
 
 - **Edit content** in `static/pages/<name>.html` (the Blog is different: see
   below). These are plain HTML
   fragments with no build step, so refresh to see changes.
-- **Change your name and intro** in `static/index.html` (the `<title>`,
-  `.site-name` and `.hero` text).
+- **Change your name and pitch** in `static/index.html` (the `<title>`,
+  `.site-name` and `.hero` text and buttons).
 - **Add a page:** create `static/pages/<name>.html`, add it to `PAGES` in
   `static/js/pages.js`, to `MENU_ITEMS` in `static/js/main.js` (the ring
-  splits evenly for any number of options), and to the hidden nav in
+  splits evenly for any number of options), and to the header nav in
   `index.html`.
+
+**Plain copies for search engines.** Hash URLs (`/#/about`) aren't separate
+pages to search engines or link-preview bots, so the Docker build runs
+`scripts/build-pages.py`, which writes a plain, scrolling copy of each page to
+`/about/`, `/experience/` and so on, with its own title, description and canonical
+URL, and rebuilds `sitemap.xml`. The copies are generated, not committed. To
+preview them, run `python scripts/build-pages.py` and open
+http://127.0.0.1:8080/about/.
 
 The page opens on a white screen that fades away once the landscape has
 rendered. While a page panel is open, the landscape behind it renders at low

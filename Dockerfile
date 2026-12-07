@@ -24,12 +24,19 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p scene --target wasm32-unknown-unknown \
  && cp target/wasm32-unknown-unknown/release/scene.wasm /scene.wasm
 
+# ---- Plain copies of the pages (/experience/, ...) for search engines --------
+FROM python:3-slim AS pages
+WORKDIR /src
+COPY static ./static
+COPY scripts/build-pages.py ./scripts/
+RUN python3 scripts/build-pages.py
+
 # ---- The server, serving this site ------------------------------------------
 FROM ${SERVER_IMAGE}
 # The server image serves /app/static (its STATIC_DIR). Replace its
 # placeholder page with this site.
 USER root
 RUN rm -rf /app/static
-COPY static /app/static
+COPY --from=pages /src/static /app/static
 COPY --from=wasm /scene.wasm /app/static/scene.wasm
 USER app

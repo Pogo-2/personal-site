@@ -57,8 +57,10 @@ const ANGLE_MAX = PAN_CENTER + PAN_AMPLITUDE + HALF_FOV_X + WEDGE_MARGIN;
 // Options around the ring, clockwise from the top. An empty id means "home"
 // (close any open page).
 const MENU_ITEMS = [
-  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
   { id: 'projects', label: 'Projects' },
+  { id: 'services', label: 'Hire me' },
+  { id: 'about', label: 'About' },
   { id: 'blog', label: 'Blog' },
   { id: '', label: 'Home' },
 ];
@@ -85,15 +87,41 @@ const QUALITY = {
 };
 
 const canvas = document.getElementById('scene');
-const fade = document.getElementById('fade');
 const stats = document.getElementById('stats');
 
+/**
+ * Show the site without the landscape: a painted background behind the
+ * usual header, hero and pages, plus a small note saying why. Used when
+ * WebGL2 is missing or anything about the scene fails, so visitors (and
+ * recruiters on locked-down work laptops) can still read everything. The
+ * reason goes to the console.
+ */
+function showWithoutScene(showNote = true) {
+  if (sceneShown) return;
+  document.body.classList.add('no-scene', 'ready');
+  document.body.dataset.rendered = 'true'; // for automated screenshots
+  canvas.setAttribute('hidden', '');
+  if (showNote && !document.querySelector('.scene-note')) {
+    const note = document.createElement('p');
+    note.className = 'scene-note ui';
+    note.textContent = "The 3D landscape couldn't start in this browser, so it's been left out.";
+    document.body.append(note);
+  }
+}
+
 function fail(message) {
-  fade.classList.add('error');
-  fade.querySelector('.message').textContent = message;
-  document.title = 'error';
+  showWithoutScene();
   throw new Error(message);
 }
+
+// If the landscape is still loading after this long (slow connection or
+// GPU), show the page over a painted background and let the scene take
+// over whenever it's ready.
+const SLOW_LOAD_MS = 8000;
+let sceneShown = false;
+const slowTimer = setTimeout(() => {
+  if (!sceneShown) document.body.classList.add('no-scene', 'ready');
+}, SLOW_LOAD_MS);
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
@@ -569,7 +597,11 @@ async function main() {
 
     totalFrames++;
     if (totalFrames === 2) {
-      // The first frames are on screen: fade the white away to reveal them.
+      // The first frames are on screen: fade the white away to reveal them
+      // (or, after a slow load, fade the painted background away).
+      sceneShown = true;
+      clearTimeout(slowTimer);
+      document.body.classList.remove('no-scene');
       document.body.classList.add('ready');
     }
     if (totalFrames === 3) document.body.dataset.rendered = 'true'; // for automated screenshots
@@ -580,8 +612,5 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  if (document.title !== 'error') {
-    fade.classList.add('error');
-    fade.querySelector('.message').textContent = e.message;
-  }
+  showWithoutScene();
 });
