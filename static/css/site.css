@@ -136,6 +136,11 @@ body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
    top-right corner, so the nav steps aside while it's open. */
 .site-nav { transition: opacity 0.3s, visibility 0.3s; }
 body.book-open .site-nav { opacity: 0; visibility: hidden; }
+/* The header sits above the book (z-index 30 vs 28) and spans the top of the
+   screen, so let clicks through it to the book's toolbar ("Normal view", ×);
+   only the site name stays clickable. */
+body.book-open .site-header { pointer-events: none; }
+body.book-open .site-name { pointer-events: auto; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
