@@ -129,6 +129,10 @@ body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
 }
 .site-nav .nav-button:hover,
 .site-nav .nav-button[aria-current] { border-color: var(--accent); background: rgba(14, 26, 22, 0.5); }
+/* The blog's book view has its own toolbar (view toggle, close) in the
+   top-right corner, so the nav steps aside while it's open. */
+.site-nav { transition: opacity 0.3s, visibility 0.3s; }
+body.book-open .site-nav { opacity: 0; visibility: hidden; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
@@ -234,6 +238,15 @@ body.panel-open .hero .cta { pointer-events: none; }
   .site-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding-top: 1rem; }
   /* The name isn't shown on the home view, so don't leave a gap for it. */
   body:not(.panel-open) .site-name { display: none; }
+  /* The panel is full width here and scrolls under the header: give the
+     header a solid backing so the two don't overlap. */
+  body.panel-open .site-header {
+    background: rgba(14, 26, 22, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--glass-edge);
+    padding-bottom: 0.8rem;
+  }
   .panel { padding-top: 8rem; }
   .panel .close { top: 7.7rem; }
 }
@@ -243,6 +256,8 @@ body.panel-open .hero .cta { pointer-events: none; }
   .hero .pitch { font-size: 0.98rem; }
   .button { padding: 0.55rem 0.95rem; font-size: 0.88rem; }
   .menu-hint { display: none; }
+  /* On phones the sound button would sit on top of page text. */
+  body.panel-open .sound-control { opacity: 0; visibility: hidden; }
 }
 
 /* ------------------------------------------------------- page content --- */
