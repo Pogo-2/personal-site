@@ -7,8 +7,8 @@ backend work. Background is in `docs/strategy.md` and
 How it's used:
 
 - This file lives on the `docs/roadmap` branch, and feature PRs never touch it.
-- Each feature is a PR from a `feat/*` or `fix/*` branch off `main`.
-- Nothing is merged without Ben, because merging to `main` deploys.
+- Each feature is a PR from a `feat/*` or `fix/*` branch into **`develop`**. Some PRs are stacked on #3.
+- Nothing is merged without Ben. Merging `develop` into `main` deploys everything in one build.
 
 ## P0: before applications go out
 
@@ -21,16 +21,16 @@ How it's used:
 - [x] `feat/projects` (#7): case-study cards, replacing the placeholder card
 - [x] `feat/services` (#8): "Hire me" page (offerings, engagement model, contact)
 - [x] `feat/seo-meta` (#9): description/OG/Twitter tags, OG image, favicon, robots.txt, sitemap, JSON-LD
-- [ ] `feat/fallback`: usable site without WebGL2; `<noscript>` summary
+- [x] `feat/fallback` (#10, stacked on #3): usable site without WebGL2 / after a slow load; `<noscript>` hero
 
 ## P1: polish and reach
 
 - [ ] Crawlable content: static HTML of each page, so search engines and link previews see real text
 - [ ] Accessibility/contrast pass (text over bright fog, focus order, skip link)
-- [ ] Mobile pass (hero, panel, book view at 390px)
+- [x] Mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11, stacked on #3)
 - [ ] Contact: copy-email button, `mailto` with a subject
-- [ ] Draft technical blog posts (`draft = true`): LLM gateway with failover; a hand-rolled Rust HTTP server; real-time terrain in wasm/WebGL
-- [ ] CI: `cargo fmt --check` and publisher tests in deploy.yml; PR template
+- [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
+- [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
 - [ ] Analytics on call-to-action clicks (resume download, contact)
 
 ## Post-quantum encryption
