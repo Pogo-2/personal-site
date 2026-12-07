@@ -10,8 +10,17 @@
   <meta name="content-base" content="https://content.bengermany.com">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/book.css">
+  <!-- Without JavaScript there's no landscape and no page panel: show the
+       header and hero over a painted background, with links that work. -->
+  <noscript>
+    <style>
+      #fade, .menu-hint, .sound-control, .hero .cta, .site-nav { display: none !important; }
+      .ui { opacity: 1 !important; }
+    </style>
+  </noscript>
 </head>
 <body>
+  <noscript><div class="painted-bg" style="position: fixed; inset: 0"></div></noscript>
   <canvas id="scene" aria-hidden="true"></canvas>
 
   <header class="site-header ui">
@@ -43,6 +52,14 @@
       <a class="button" href="#/experience">See my experience</a>
       <a class="button" href="#/resume">Resume</a>
     </div>
+    <noscript>
+      <p class="noscript-links">
+        <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+        <a class="button" href="resume/">Resume</a>
+        <a class="button" href="https://www.linkedin.com/in/ben-germany/">LinkedIn</a>
+        <a class="button" href="https://github.com/Pogo-2">GitHub</a>
+      </p>
+    </noscript>
   </section>
 
   <p class="menu-hint ui">click and hold anywhere</p>
