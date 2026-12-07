@@ -64,8 +64,12 @@ jobs:
       - name: Build the wasm
         run: cargo build -p scene --release --target wasm32-unknown-unknown
 
-      - name: Build the plain copies of the pages
-        run: python3 scripts/build-pages.py
+      - name: Build the plain copies of the pages, including the blog's
+        # As the Docker build does, so a problem shows up here, not at deploy.
+        run: |
+          cargo run -q -p publisher -- content target/blog --base-url https://content.bengermany.com
+          python3 scripts/build-pages.py --blog target/blog
+          python3 scripts/check-site.py --generated
 
   deploy:
     name: Build image and deploy
