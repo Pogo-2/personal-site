@@ -1,28 +1,150 @@
-<!-- Projects page. Copy a .card block for each project. -->
+<!-- Projects page. Copy a .card block for each project. Client work is
+     described from the resume only: no confidential details. -->
 <h1 tabindex="-1">Projects</h1>
 
-<p>Things I've built and am building.</p>
+<p class="lede">
+  A selection of what I've built: production systems for employers and
+  clients, and open-source projects I build to learn.
+</p>
 
+<h2>Professional work</h2>
 <div class="cards">
   <section class="card">
-    <h2>This website</h2>
+    <p class="meta">Rocktop Technologies</p>
+    <h3>Multi-provider LLM gateway</h3>
     <p>
-      A hand-rolled HTTP server in Rust, serving a real-time landscape of the
-      Isle of Skye that is generated in WebAssembly and rendered with WebGL.
+      Five microservices that put OpenAI, Gemini and Anthropic behind one
+      normalized interface, with load balancing across providers and automatic
+      failover during provider outages, so product teams don't have to care
+      which model is up.
     </p>
+    <ul class="tags">
+      <li>Python</li>
+      <li>Microservices</li>
+      <li>LLM APIs</li>
+      <li>Resilience</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <p class="meta">Rocktop Technologies</p>
+    <h3>Document data extraction</h3>
+    <p>
+      Python/FastAPI services that pull structured data out of documents,
+      <strong>cutting manual review time by more than 80%</strong>.
+    </p>
+    <ul class="tags">
+      <li>Python</li>
+      <li>FastAPI</li>
+      <li>Automation</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <p class="meta">Nextlink Internet</p>
+    <h3>Field technician routing engine</h3>
+    <p>
+      A C# engine that assigns jobs and optimizes routes for
+      <strong>about 275 field technicians</strong>. It kept dispatch
+      working as the company expanded to six states.
+    </p>
+    <ul class="tags">
+      <li>C#</li>
+      <li>.NET</li>
+      <li>Optimization</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <p class="meta">Nextlink Internet</p>
+    <h3>Tower monitoring platform</h3>
+    <p>
+      A Python platform that monitors <strong>400 wireless internet towers</strong>,
+      combining scheduled polling with on-demand scans.
+    </p>
+    <ul class="tags">
+      <li>Python</li>
+      <li>Monitoring</li>
+      <li>Networking</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <p class="meta">Independent client project</p>
+    <h3>Residential appraisal automation</h3>
+    <p>
+      Worked with the business owners to define the problem, recruited two
+      engineers, and delivered an MVP in about a month. I defined the domain
+      model and APIs for a Django backend, later migrated to FastAPI.
+    </p>
+    <ul class="tags">
+      <li>Python</li>
+      <li>Django</li>
+      <li>FastAPI</li>
+      <li>Domain modelling</li>
+    </ul>
+  </section>
+</div>
+
+<h2>Open source</h2>
+<div class="cards">
+  <section class="card">
+    <h3>This website</h3>
+    <p>
+      A real-time landscape of the Isle of Skye, generated in WebAssembly from
+      Rust and rendered with WebGL2. It uses multi-threaded terrain generation,
+      a low-resolution mist pass and quality presets chosen per GPU. Blog posts
+      are published from Markdown by a Rust tool to S3 and CloudFront. It's
+      deployed by GitHub Actions to AWS Lightsail, with the infrastructure in
+      Terraform.
+    </p>
+    <p><a href="https://github.com/Pogo-2/personal-site" rel="noopener">Source on GitHub</a></p>
     <ul class="tags">
       <li>Rust</li>
       <li>WebAssembly</li>
       <li>WebGL</li>
-      <li>OpenTelemetry</li>
+      <li>Terraform</li>
+      <li>AWS</li>
     </ul>
   </section>
 
   <section class="card">
-    <h2>Another project</h2>
-    <p>One or two lines on what it is and why it's interesting. <a href="#">Link</a></p>
+    <h3>rust_http_server</h3>
+    <p>
+      The HTTP server that serves this site, written from scratch in Rust. It
+      handles correct MIME types, range requests for streaming audio, caching
+      headers, and OpenTelemetry logs shipped to PostHog. It runs in Docker.
+    </p>
+    <p><a href="https://github.com/Pogo-2/rust_http_server" rel="noopener">Source on GitHub</a></p>
     <ul class="tags">
-      <li>Tag</li>
+      <li>Rust</li>
+      <li>HTTP</li>
+      <li>OpenTelemetry</li>
+      <li>Docker</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h3>End-to-end encrypted voice chat</h3>
+    <!-- TODO(Ben): add the repo link once the crates are renamed (see PR). -->
+    <p>
+      Group calls where the relay server can't listen in: a QUIC-based
+      selective forwarding unit in Rust, with ChaCha20-Poly1305 encryption
+      on every media packet, X25519 key exchange, Ed25519 identities and
+      sender-key rotation when people join or leave. The desktop app uses
+      Tauri and React. The core follows Clean Architecture.
+    </p>
+    <ul class="tags">
+      <li>Rust</li>
+      <li>QUIC</li>
+      <li>Cryptography</li>
+      <li>Tauri</li>
+      <li>React</li>
     </ul>
   </section>
 </div>
+
+<p class="page-cta">
+  <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+  <a class="button" href="#/experience">Experience</a>
+</p>
