@@ -61,8 +61,8 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] **Nav on phones** (#24: one row, everything fits at 390 px+, scrolls with a fade on narrower phones): it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
 - [x] **Tap targets** (#24, measured 44–45 px): at least 44×44 px for nav links, buttons, the × close button and the sound button.
 - [ ] **Audio**: check that iOS's mute switch and autoplay rules leave the sound toggle in a sensible state.
-- [ ] **Landscape orientation** on phones: the hero shouldn't overflow, and the panel and book should be usable.
-- [ ] **Blog book view on phones**: swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
+- [x] **Landscape orientation** on phones (#38: compact hero under 30rem tall; the hero now clears the header by 66–93 px): the hero shouldn't overflow, and the panel and book should be usable.
+- [x] **Blog book view on phones** (checked at 390×844: fits, 44 px controls, toolbar works since #30): swiping, the single-page layout and the toolbar position (#11 hides the nav while the book is open).
 - [ ] **Resume PDF on phones**: opens inline (needs Pogo-2/rust_http_server#1 for `application/pdf`).
 
 ## Post-quantum encryption
