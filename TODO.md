@@ -67,10 +67,11 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Post-quantum encryption
 
-- [ ] **VoiceChat: hybrid post-quantum key exchange.** Seal sender keys with X25519 + ML-KEM-768 (FIPS 203), combining both shared secrets with a KDF, so recorded calls stay safe against a future quantum computer ("harvest now, decrypt later"). Keep Ed25519 for identity for now; ML-DSA (FIPS 204) signatures can follow.
-  - Rust options: the `ml-kem` crate (RustCrypto) or `aws-lc-rs`. Check that `rustls`/Quinn use the `X25519MLKEM768` TLS group for the QUIC transport (rustls supports it with `aws-lc-rs`).
-  - Add a test proving that a recipient without the ML-KEM key cannot open a sealed sender key, and a protocol version bump.
-  - Afterwards: write it up as a blog post and add "post-quantum" to the project card.
+- [ ] **VoiceChat: hybrid post-quantum key exchange.** PR opened: Pogo-2/VoiceChat#1, which **needs Ben's review** (it's a breaking protocol change).
+  - Sender keys are sealed with X25519 + ML-KEM-768 (FIPS 203, RustCrypto `ml-kem`), combined X-Wing style. Only the hybrid format is accepted, so there's no downgrade.
+  - 7 tests: round trip, only the recipient can unseal, tampering with either half fails, the classical-only format is rejected.
+  - Still to do: the QUIC `X25519MLKEM768` TLS group (needs rustls `aws-lc-rs`), and ML-DSA signatures once `KeyDistribute` is signed.
+  - Once merged: add "post-quantum" to the VoiceChat project card, and write a blog post about it.
 - [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
   - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
   - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
