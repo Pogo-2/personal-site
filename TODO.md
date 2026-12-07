@@ -25,8 +25,9 @@ How it's used:
 
 ## P1: polish and reach
 
-- [ ] Crawlable content: static HTML of each page, so search engines and link previews see real text
-- [ ] Accessibility/contrast pass (text over bright fog, focus order, skip link)
+- [x] Crawlable content: plain copies of each page at `/about/`, `/experience/`, ... built at image build time, plus the sitemap (#19)
+- [x] Show text sooner after load (#14); header and hero contrast scrims (#3)
+- [ ] Accessibility pass: skip link, focus order through the panel, an automated axe/Lighthouse run
 - [x] Mobile/layout pass: nav vs book toolbar, header backing on phones, sound button (#11, stacked on #3)
 - [ ] Contact: copy-email button, `mailto` with a subject
 - [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
@@ -45,6 +46,12 @@ How it's used:
   - **Fix (Ben, about 5 minutes, no code):** in Cloudflare set **SSL/TLS → Full (strict)**, then set `cloudflare_proxied = true` in `infra/terraform.tfvars` and `terraform apply`. Cloudflare's edge then serves TLS 1.3 with hybrid post-quantum key exchange, plus caching. The steps are already in README → Custom domain.
   - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
 
+## Next up
+
+- [ ] `test-env.ps1`: also run `build-pages.py` once #16 and #19 are both in
+- [ ] Copy-email button and `mailto` subject on every contact link
+- [ ] Lighthouse/axe run on the merged site; fix anything below 90
+
 ## P2: later
 
 - [ ] Testimonials section (needs quotes)
@@ -52,6 +59,11 @@ How it's used:
 - [ ] Uses / now page
 
 ## Also opened
+
+- #16 `scripts/test-env.ps1`: run all open PRs merged together locally, without Docker (`-ServerPrs` includes the server PRs)
+- #18 Content-Security-Policy (tested on every page and in both blog views, with no violations)
+- Pogo-2/rust_http_server#2: connection limit, timeouts, request-size cap (DoS hardening)
+- Pogo-2/rust_http_server#3: security headers (HSTS, Referrer-Policy, X-Frame-Options, Permissions-Policy, COOP)
 
 - Pogo-2/rust_http_server#1: serve `.xml`, `.pdf`, `.webmanifest` and `.woff2` with their correct content types (needed for the sitemap and the resume PDF)
 
