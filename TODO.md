@@ -116,10 +116,14 @@ Recruiters often open links on their phones. So far the site has been checked on
 ## Needs Ben
 
 - [x] Overnight PRs merged 2026-12-07 (personal-site #35, #41; rust_http_server #4; VoiceChat #1)
-- [ ] **Merge Pogo-2/rust_http_server#7.** #5 (gzip) and #6 (404 page) were merged into their stacked parent branches, not `main`, so production serves neither yet. #7 lands both; then redeploy the site to pick up the new server image
-- [ ] Merge Pogo-2/VoiceChat#2 (control-message size cap)
+- [ ] **Decide: rewrite personal-site history to purge Ben's phone number.** It was the example in a `scripts/check-site.py` comment from commit 31fb3ca (PR #12) until #56. The repo is public. A rewrite means force-pushing `main` and `develop`, and GitHub support can purge the cached PR #12 diff
+- [ ] **Merge, in order:**
+  1. personal-site#54: release (shareable blog pages, RSS links, project-card updates, CSP, CI checks). This deploy also turns on PostHog logs, because the secret is set
+  2. rust_http_server#7: lands gzip and the 404 page, which were stranded on stacked branches. Then rust_http_server#8 (request logs: timing, client IP, user agent, referrer; decide whether to keep IPs). Then redeploy the site to pick up the new server image
+  3. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
+  4. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
 - [ ] Publish the post-quantum post (`content/technology/2026-12-08-post-quantum-voice-chat.md`, set `draft = false`) now that VoiceChat#1 is in
-- [ ] Deploy once so the `POSTHOG_PROJECT_TOKEN` secret (set 2026-12-07) reaches the server: merge a release, or `gh workflow run deploy.yml --ref main`
+- [ ] VoiceChat: `futures` and `tracing-subscriber` are reported as unused dependencies of `voicechat-core`. Remove them?
 - [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
 - [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
