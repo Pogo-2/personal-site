@@ -96,11 +96,11 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [ ] Review and merge PRs into `develop`, then merge `develop` into `main` to deploy (#1–#4 merged into develop)
 - [ ] Test open PRs together locally: `./scripts/test-env.ps1` (#16)
 - [ ] Merge `fix/remove-test-post`, and check that publish-content ran
-- [ ] Confirm availability wording: contract type (1099 / C2C / W-2 contract), remote vs on-site, start date, hours
+- [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
 - [ ] Rates: list them, or leave them off (currently off)
 - [ ] Recommendations or quotes for testimonials; a headshot if wanted
-- [ ] Review and publish the draft blog posts
+- [ ] Publish the draft blog posts when ready (Ben likes them as they are; they stay `draft = true` for now). Publish #15 only after rust_http_server#2 is deployed
 - [ ] GitHub profile: profile README, pin the best repos, archive old school/FTC repos (copy ready in `docs/profiles.md`)
 - [ ] LinkedIn: align the headline and About section with the site's messaging (copy ready in `docs/profiles.md`)
-- [ ] VoiceChat: rename the `ballsack-*` crates before linking the repo from the site (see #7); Claude can do the rename as a PR
+- [x] VoiceChat: crates renamed to `voicechat-*` throughout history and force-pushed; description added; linked from Projects (#22)
 - [ ] Re-check the link preview after deploying (LinkedIn Post Inspector)
