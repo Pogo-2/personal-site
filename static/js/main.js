@@ -83,11 +83,14 @@ const PACKED_VERTEX_BYTES = 24; // see PACKED_VERTEX_BYTES in scene/src/lib.rs
 //   mistScale: resolution of the mist pass, relative to the scene
 //   mistSteps: samples along each view ray through the mist
 //   grass:     number of grass blades
+//   gulls:     seagulls circling over the cove (8 triangles each)
 const QUALITY = {
-  high: { msaa: 4, mistScale: 0.5, mistSteps: 16, grass: 120_000 },
-  medium: { msaa: 4, mistScale: 0.5, mistSteps: 12, grass: 80_000 },
-  low: { msaa: 0, mistScale: 0.25, mistSteps: 8, grass: 40_000 },
+  high: { msaa: 4, mistScale: 0.5, mistSteps: 16, grass: 120_000, gulls: 6 },
+  medium: { msaa: 4, mistScale: 0.5, mistSteps: 12, grass: 80_000, gulls: 5 },
+  low: { msaa: 0, mistScale: 0.25, mistSteps: 8, grass: 40_000, gulls: 0 },
 };
+// ?gulls=<n> overrides the number of seagulls (0 turns them off).
+const GULLS_PARAM = params.has('gulls') ? Math.max(0, Math.min(40, Number(params.get('gulls')) | 0)) : null;
 
 const canvas = document.getElementById('scene');
 const stats = document.getElementById('stats');
@@ -342,6 +345,7 @@ async function main() {
     terrain: [S.terrainVS, S.terrainFS],
     sea: [S.seaVS, S.seaFS],
     grass: [S.grassVS, S.grassFS],
+    gull: [S.gullVS, S.gullFS],
     sky: [S.skyVS, S.skyFS],
     mist: [S.fullscreenVS, S.mistFS],
     composite: [S.fullscreenVS, S.compositeFS],
@@ -423,6 +427,27 @@ async function main() {
   attrib(2, 4, 40, 12, { divisor: 1 });
   attrib(3, 1, 40, 28, { divisor: 1 });
   attrib(4, 2, 40, 32, { divisor: 1 });
+
+  // Seagulls: one 8-triangle mesh, drawn once per gull (see gullVS).
+  // Per vertex: x across the wings, y along the body, z = 0 body/root, 1 elbow, 2 tip.
+  const gullMesh = [];
+  const tri = (...v) => gullMesh.push(...v.flat());
+  tri([0, 0.38, 0], [-0.1, 0.05, 0], [0.1, 0.05, 0]); // body, front
+  tri([-0.1, 0.05, 0], [0, -0.32, 0], [0.1, 0.05, 0]); // body, back
+  for (const side of [-1, 1]) {
+    const rf = [side * 0.08, 0.12, 0], rb = [side * 0.08, -0.12, 0];
+    const ef = [side * 0.5, 0.1, 1], eb = [side * 0.5, -0.07, 1];
+    const tip = [side, -0.08, 2];
+    tri(rf, rb, ef);
+    tri(ef, rb, eb);
+    tri(ef, eb, tip);
+  }
+  const gullVertexCount = gullMesh.length / 3;
+  const gullCount = GULLS_PARAM ?? quality.gulls;
+  const gullVao = gl.createVertexArray();
+  gl.bindVertexArray(gullVao);
+  buffer(gl.ARRAY_BUFFER, new Float32Array(gullMesh));
+  attrib(0, 3, 12, 0);
 
   const emptyVao = gl.createVertexArray(); // fullscreen passes make their own vertices
   gl.bindVertexArray(null);
@@ -549,6 +574,12 @@ async function main() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     draw('grass', grassVao, () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, bladeCount));
+    if (gullCount > 0) {
+      draw('gull', gullVao, (p) => {
+        gl.uniform1f(p.locations.uGullHeading, PAN_CENTER);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, gullVertexCount, gullCount);
+      });
+    }
     draw('terrain', terrainVao, () => gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0));
     draw('sea', seaVao, () => {
       bindTextures(shoreTex);
