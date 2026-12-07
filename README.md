@@ -121,12 +121,15 @@ is defined in Terraform in `infra/`.
 push to main in rust_http_server ──► Publish image ──► ECR rust_http_server:{sha, latest}
 
 push to main in personal-site    ──► Deploy:
-    test (cargo test, clippy, wasm build)
+    test (fmt, cargo test, clippy, scripts/check-site.py, wasm build)
     └─► build this site's image on top of rust_http_server:latest
         ──► ECR personal-site:{sha, latest}
         ──► Lightsail deployment of personal-site:<sha>, waited on until it succeeds or fails
 ```
 
+- **Branches:** feature branches open pull requests into `develop`, which
+  is tested but never deployed. When a batch is ready, merge `develop` into
+  `main` to deploy it all in one build.
 - **Pull requests** run the tests only. **Run workflow** in the Actions tab
   deploys `main` on demand.
 - **No AWS keys in GitHub.** Workflows sign in with OpenID Connect, as roles
