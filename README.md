@@ -288,6 +288,14 @@ shared, the back button works, and the landscape never reloads.
   splits evenly for any number of options), and to the header nav in
   `index.html`.
 
+**Plain copies for search engines.** Hash URLs (`/#/about`) aren't separate
+pages to search engines or link-preview bots, so the Docker build runs
+`scripts/build-pages.py`, which writes a plain, scrolling copy of each page to
+`/about/`, `/experience/` and so on, with its own title, description and canonical
+URL, and rebuilds `sitemap.xml`. The copies are generated, not committed. To
+preview them, run `python scripts/build-pages.py` and open
+http://127.0.0.1:8080/about/.
+
 The page opens on a white screen that fades away once the landscape has
 rendered. While a page panel is open, the landscape behind it renders at low
 resolution, since it's blurred anyway.

@@ -4,6 +4,10 @@
 /static/scene.wasm
 # Local blog preview (./scripts/preview-content.ps1).
 /static/content-local/
+# Plain copies of the pages, built by scripts/build-pages.py (the Docker
+# build makes its own). static/resume/index.html is hand-written.
+/static/*/index.html
+!/static/resume/index.html
 
 # ---- Secrets and local settings ------------------------------------------------
 # Environment files hold tokens (e.g. POSTHOG_PROJECT_TOKEN). Only the
