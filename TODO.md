@@ -55,7 +55,7 @@ Recruiters often open links on their phones. So far the site has been checked on
   - Watch wasm and WebGL memory limits on iOS Safari (tabs get killed when they use too much).
 - [x] **Viewport height** (#24): use `100dvh` / `svh` instead of `100vh`, so the hero buttons and the book controls aren't hidden behind the iOS Safari toolbar.
 - [x] **Safe areas** (#24): add `viewport-fit=cover` and `env(safe-area-inset-*)` padding for the header, the hero and the sound button on notched phones.
-- [ ] **Touch**:
+- [x] **Touch** (already handled: the canvas sets `-webkit-touch-callout: none` and `touch-action: none`, and the hint is hidden on `pointer: coarse`):
   - Press-and-hold for the radial menu clashes with iOS's long-press callout and text selection. Check `-webkit-touch-callout: none` and that a press-and-hold never triggers a page action by accident.
   - The visible nav is the primary navigation on phones. Consider hiding the "click and hold" hint and the radial menu on touch.
 - [x] **Nav on phones** (#24: one row, everything fits at 390 px+, scrolls with a fade on narrower phones): it currently wraps to two rows (Resume drops to the second row). Options: a compact single row with horizontal scroll, or a menu button.
@@ -86,6 +86,10 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] `test-env.ps1` runs `build-pages.py`
 - [x] Copy-email button and `mailto` subject on every contact link
 - [ ] Lighthouse/axe run on the merged site; fix anything below 90
+
+- [x] Plain, shareable blog post pages at `/blog/<subject>/<slug>/` (#50), RSS links to them (#52), and a "Share this post" link (#53)
+- [x] axe clean on every plain page, the blog pages and the 404 (#51)
+- [x] Strict CSP on the plain pages (no scripts)
 
 ## P2: later
 
