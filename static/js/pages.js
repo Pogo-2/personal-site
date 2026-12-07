@@ -72,6 +72,7 @@ export function initPages() {
   function showPanel() {
     panel.classList.add('open');
     panel.removeAttribute('aria-hidden');
+    panel.inert = false;
     document.body.classList.add('panel-open');
     panelOpen = true;
     update();
@@ -81,6 +82,7 @@ export function initPages() {
   function hidePanel() {
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
+    panel.inert = true;
     document.body.classList.remove('panel-open');
     panelOpen = false;
     update();
