@@ -61,6 +61,15 @@ body.ready .ui { opacity: 1; }
   padding: 1.4rem clamp(1.2rem, 4vw, 3rem);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
 }
+/* Darkens the bright sky behind the nav, so the links stay readable. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -2.5rem;
+  z-index: -1;
+  background: linear-gradient(rgba(10, 22, 18, 0.38), rgba(10, 22, 18, 0));
+  pointer-events: none;
+}
 .site-name {
   font: 1.15rem/1 var(--serif);
   letter-spacing: 0.04em;
@@ -70,19 +79,29 @@ body.ready .ui { opacity: 1; }
 /* On the home view the hero already shows the name, so only show this
    (as a way back home) while a page is open. */
 body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
-.site-header nav { display: flex; gap: clamp(1rem, 3vw, 2.2rem); }
-.site-header nav a {
-  font-size: 0.82rem;
-  letter-spacing: 0.16em;
+.site-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem clamp(0.9rem, 2.2vw, 1.9rem); }
+.site-nav a {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--ink-soft);
   padding: 0.35rem 0;
   border-bottom: 1px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
-.site-header nav a:hover,
-.site-header nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.site-nav a:hover,
+.site-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.site-nav .nav-button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.site-nav .nav-button:hover,
+.site-nav .nav-button[aria-current] { border-color: var(--accent); background: rgba(14, 26, 22, 0.5); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
@@ -91,19 +110,65 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   left: clamp(1.2rem, 4vw, 3rem);
   bottom: clamp(1.5rem, 7vh, 4.5rem);
   z-index: 5;
-  max-width: 34rem;
+  max-width: 36rem;
   pointer-events: none; /* presses go through to the landscape (radial menu) */
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.4);
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
+/* A soft shadow behind the text, so it stays readable over bright mist. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -5rem -7rem -4rem -6rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(10, 22, 18, 0.42), rgba(10, 22, 18, 0));
+  pointer-events: none;
+}
 .hero h1 {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.3rem;
   font: 400 clamp(2.4rem, 6vw, 4.2rem)/1.05 var(--serif);
   letter-spacing: 0.01em;
 }
 .hero p { margin: 0; color: var(--ink-soft); font-size: 1.05rem; }
+.hero .role { color: var(--ink); font: 400 clamp(1.15rem, 2.4vw, 1.5rem)/1.3 var(--serif); letter-spacing: 0.02em; }
+.hero .pitch { margin-top: 0.7rem; max-width: 32rem; }
+.hero .availability {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.hero .dot {
+  width: 0.5rem; height: 0.5rem;
+  border-radius: 50%;
+  background: #8fe388;
+  box-shadow: 0 0 0 0 rgba(143, 227, 136, 0.6);
+  animation: pulse 2.4s ease-out infinite;
+}
+@keyframes pulse { 70%, 100% { box-shadow: 0 0 0 0.5rem rgba(143, 227, 136, 0); } }
 .hero code { font-size: 0.85em; }
-body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay: 0s; }
+.cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.3rem; pointer-events: auto; }
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink);
+  font: 500 0.92rem/1.2 var(--sans);
+  text-decoration: none;
+  text-shadow: none;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.button:hover { background: rgba(14, 26, 22, 0.6); border-color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #10201a; font-weight: 600; }
+.button.primary:hover { background: #e0f2bf; }
+body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay: 0s; pointer-events: none; }
+body.panel-open .hero .cta { pointer-events: none; }
 
 /* --------------------------------------------------------------- panel --- */
 .panel {
@@ -138,10 +203,19 @@ body.panel-open .hero { opacity: 0; transform: translateY(8px); transition-delay
 }
 .panel .close:hover { background: rgba(255, 255, 255, 0.08); }
 /* Keep the nav readable above the panel on narrow screens. */
-@media (max-width: 40rem) {
-  .site-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+@media (max-width: 52rem) {
+  .site-header { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding-top: 1rem; }
+  /* The name isn't shown on the home view, so don't leave a gap for it. */
+  body:not(.panel-open) .site-name { display: none; }
   .panel { padding-top: 8rem; }
   .panel .close { top: 7.7rem; }
+}
+@media (max-width: 40rem) {
+  .site-nav a { font-size: 0.72rem; letter-spacing: 0.1em; }
+  .hero { right: 1.2rem; bottom: 4rem; }
+  .hero .pitch { font-size: 0.98rem; }
+  .button { padding: 0.55rem 0.95rem; font-size: 0.88rem; }
+  .menu-hint { display: none; }
 }
 
 /* ------------------------------------------------------- page content --- */
@@ -297,6 +371,7 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
 
 @media (prefers-reduced-motion: reduce) {
   #fade, .ui, .panel, .hero { transition-duration: 0.01s; transition-delay: 0s; }
+  .hero .dot { animation: none; }
 }
 
 /* ---------------------------------------------------- blog: standard view --- */

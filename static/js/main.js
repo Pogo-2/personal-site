@@ -57,8 +57,10 @@ const ANGLE_MAX = PAN_CENTER + PAN_AMPLITUDE + HALF_FOV_X + WEDGE_MARGIN;
 // Options around the ring, clockwise from the top. An empty id means "home"
 // (close any open page).
 const MENU_ITEMS = [
-  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
   { id: 'projects', label: 'Projects' },
+  { id: 'services', label: 'Hire me' },
+  { id: 'about', label: 'About' },
   { id: 'blog', label: 'Blog' },
   { id: '', label: 'Home' },
 ];

@@ -16,18 +16,33 @@
 
   <header class="site-header ui">
     <a class="site-name" href="#/">Ben Germany</a>
-    <!-- Visually hidden: the radial menu is the visible navigation, but these
-         keep the pages reachable by keyboard and screen readers. -->
-    <nav aria-label="Pages" class="sr-only">
+    <!-- The visible navigation. The radial menu (click and hold on the
+         landscape) offers the same pages; keep both in sync with PAGES in
+         js/pages.js and MENU_ITEMS in js/main.js. -->
+    <nav class="site-nav" aria-label="Pages">
+      <a href="#/experience" data-page="experience">Experience</a>
       <a href="#/projects" data-page="projects">Projects</a>
-      <a href="#/blog" data-page="blog">Blog</a>
+      <a href="#/services" data-page="services">Hire me</a>
       <a href="#/about" data-page="about">About</a>
+      <a href="#/blog" data-page="blog">Blog</a>
+      <a class="nav-button" href="#/resume" data-page="resume">Resume</a>
     </nav>
   </header>
 
-  <section class="hero ui">
-    <h1>Ben Germany</h1>
-    <p>Just another Human</p>
+  <section class="hero ui" aria-labelledby="hero-name">
+    <!-- TODO(Ben): confirm the availability line (contract type, remote/on-site). -->
+    <p class="availability"><span class="dot" aria-hidden="true"></span>Available for contract work</p>
+    <h1 id="hero-name">Ben Germany</h1>
+    <p class="role">Senior Backend Engineer</p>
+    <p class="pitch">
+      I design and ship APIs, integrations and workflow automation in Python
+      and C#/.NET, from stakeholder requirements through to production support.
+    </p>
+    <div class="cta">
+      <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+      <a class="button" href="#/experience">See my experience</a>
+      <a class="button" href="#/resume">Resume</a>
+    </div>
   </section>
 
   <p class="menu-hint ui">click and hold anywhere</p>
