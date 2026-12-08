@@ -139,6 +139,8 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
     full_title = f"{title} · {NAME}"
     return f"""<!doctype html>
 <html lang="en">
+<!-- Cloudflare: don't rewrite email addresses (Scrape Shield's obfuscation) -->
+<!--email_off-->
 <head>
   {MARKER}
   <meta charset="utf-8">
@@ -174,12 +176,16 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
     <a href="/{interactive}">Open the interactive version of this page</a>
   </footer>
 {contact_card()}</body>
+<!--/email_off-->
 </html>
 """
 
 
 def render(name, title, fragment, generated, titles):
     body = fix_links(fragment, generated).replace(' tabindex="-1"', "")
+    # The whole plain page is already inside one email_off region (shell), and
+    # Cloudflare's markers don't nest: drop the fragment's own.
+    body = re.sub(r"<!--/?email_off-->(<!--[^>]*-->)?\n?", "", body)
     return shell(title=title, description=describe(fragment, title), path=f"/{name}/",
                  body=body, current=name, interactive=f"#/{name}", titles=titles)
 
