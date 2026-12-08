@@ -145,7 +145,7 @@ All merged into `develop`; deployed by release #84 (#77–#101).
 - [x] Releases #54 and #68 deployed (2026-12-08), with rust_http_server #7 and #8. Checked live: gzip, ETags, the styled 404 page (status 404), security headers, PDF and sitemap content types, and PostHog. Events reach PostHog (`/e/` returns 200); no cookies or localStorage; headless browsers are filtered out as bots
 - [ ] **Merge, in order:**
   1. ~~rust_http_server#9 and #10~~ merged 2026-12-08 (both on main, image published). They take effect when release #84 redeploys the site: visitor IPs in the logs (`TRUSTED_PROXY_HOPS=2`) and `www.bengermany.com` → 301 to `bengermany.com`. Also rust_http_server#11 (README link fix)
-  2. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
+  2. ~~VoiceChat#3 and #2~~ merged 2026-12-08. #2 was rebased onto the post-quantum change, and its limit raised from 256 KiB to 1 MiB, because 100 peers with ML-KEM keys encode to ~262 KB. CI passes on master
   3. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
 - [ ] Publish the post-quantum post (`content/technology/2026-12-08-post-quantum-voice-chat.md`, set `draft = false`) now that VoiceChat#1 is in
 - [ ] VoiceChat: `futures` and `tracing-subscriber` are reported as unused dependencies of `voicechat-core`. Remove them?
