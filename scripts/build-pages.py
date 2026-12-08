@@ -158,6 +158,7 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <meta name="description" content="{html.escape(description)}">
   <link rel="canonical" href="{canonical}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="alternate" type="application/rss+xml" title="{NAME}" href="{CONTENT}/feeds/all.xml">
   <meta property="og:type" content="{og_type}">
   <meta property="og:site_name" content="{NAME}">
