@@ -190,12 +190,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   color: var(--accent);
   /* A dark pill, so it stays readable where the fog meets the grass. */
   padding: 0.35rem 0.8rem 0.35rem 0.65rem;
-  border-radius: 999px;
+  /* Not fully round: a long ?for= greeting wraps to two lines. */
+  border-radius: 1rem;
+  line-height: 1.45;
   background: rgba(14, 26, 22, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
 .hero .dot {
+  flex: none;
   width: 0.5rem; height: 0.5rem;
   border-radius: 50%;
   background: #8fe388;
