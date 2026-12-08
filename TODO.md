@@ -113,6 +113,8 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Needs Ben
 
+- [ ] **Merge release #84 first thing.** Since the Cloudflare proxy went on, the live About page shows "[email protected]" (fixed by #83). An immediate alternative needs no deploy: Cloudflare → Scrape Shield → **Email Address Obfuscation: Off**
+
 - [x] Overnight PRs merged 2026-12-07 (personal-site #35, #41; rust_http_server #4; VoiceChat #1)
 - [ ] **Decide: rewrite personal-site history to purge Ben's phone number.** It was the example in a `scripts/check-site.py` comment from commit 31fb3ca (PR #12) until #56. The repo is public. A rewrite means force-pushing `main` and `develop`, and GitHub support can purge the cached PR #12 diff
 - [x] Releases #54 and #68 deployed (2026-12-08), with rust_http_server #7 and #8. Checked live: gzip, ETags, the styled 404 page (status 404), security headers, PDF and sitemap content types, and PostHog. Events reach PostHog (`/e/` returns 200); no cookies or localStorage; headless browsers are filtered out as bots
