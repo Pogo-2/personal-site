@@ -123,14 +123,21 @@ function fail(message) {
   throw new Error(message);
 }
 
-// If the landscape is still loading after this long (slow connection or
-// GPU), show the page over a painted background and let the scene take
-// over whenever it's ready.
-const SLOW_LOAD_MS = 8000;
+// If the landscape is still loading after this long (slow connection, or a
+// slow phone building the terrain), show the page over a painted background
+// and let the scene fade in over it whenever it's ready. Short, because for
+// most visitors the text is the point.
+//
+// Phones skip the wait entirely. Building the terrain keeps a phone's main
+// thread busy for seconds (so a timer couldn't fire in time anyway), and a
+// recruiter opening a link on a phone should see the text at once.
+const SLOW_LOAD_MS = 4000;
 let sceneShown = false;
-const slowTimer = setTimeout(() => {
+const showPaintedBackground = () => {
   if (!sceneShown) document.body.classList.add('no-scene', 'ready');
-}, SLOW_LOAD_MS);
+};
+if (PHONE) showPaintedBackground();
+const slowTimer = setTimeout(showPaintedBackground, SLOW_LOAD_MS);
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 

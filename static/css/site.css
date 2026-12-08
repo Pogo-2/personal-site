@@ -62,8 +62,11 @@ body.no-scene {
     radial-gradient(120% 60% at 70% 38%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, #d6dad8 0%, #c8cfcb 34%, #9fb59a 50%, #4f8a46 62%, #2f6d2a 82%, #1f5420 100%);
 }
-body.no-scene #scene { visibility: hidden; }
-body.no-scene #fade { opacity: 0; pointer-events: none; }
+/* Hidden behind the painted background until it's ready; then it fades in
+   over it (after a slow load) rather than popping in. */
+body.no-scene #scene { opacity: 0; pointer-events: none; }
+#scene { transition: opacity 1.4s ease; }
+body.no-scene #fade { opacity: 0; pointer-events: none; transition-duration: 0.6s; }
 .scene-note {
   position: fixed;
   left: 50%; bottom: 0.9rem;
