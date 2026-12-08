@@ -222,14 +222,23 @@ def build_blog(blog_dir, titles):
         meta = f'{format_date(post["date"])} · {post["reading_minutes"]} min read'
         if subject.get("name"):
             meta += f' · {html.escape(subject["name"])}'
+        # Code blocks scroll sideways: focusable, so keyboard users can scroll them.
+        post_html = re.sub(r"<pre(?=[ >])", '<pre tabindex="0"', full["html"])
         body = f"""<article class="blog-post">
   <header class="post-head">
     <p class="meta"><time datetime="{html.escape(post['date'])}">{meta}</time></p>
     <h1>{html.escape(post['title'])}</h1>
   </header>
   <div class="post-body">
-{full['html']}
+{post_html}
   </div>
+  <aside class="author-box" aria-label="About the author">
+    <p>I'm <strong>Ben Germany</strong>, a senior backend engineer in Dallas, available for contract work.</p>
+    <div class="cta">
+      <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+      <a class="button" href="/experience/">See my experience</a>
+    </div>
+  </aside>
   <p><a href="/blog/">More posts</a></p>
 </article>"""
         ld = {

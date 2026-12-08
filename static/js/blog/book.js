@@ -125,13 +125,15 @@ async function buildDoc(route) {
     running: subject?.name || 'Blog',
     color: safeColor(subject?.color),
     html: `
-      <header class="bk-post-head">
+      <div class="bk-post-head">
         <p class="bk-meta">${esc(subject?.name || '')} · <time datetime="${esc(post.date)}">${esc(formatDate(post.date))}</time>${post.draft ? ' · <span class="draft">Draft</span>' : ''}</p>
         <h1>${esc(post.title)}</h1>
         ${book}
-      </header>
+      </div>
       <div class="bk-body">${post.html}</div>
-      <p class="bk-end" aria-hidden="true">❦</p>${post.draft ? '' : `
+      <p class="bk-end" aria-hidden="true">❦</p>
+      <p class="bk-author">Written by Ben Germany, a senior backend engineer available for contract work.
+        <a href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry" data-contact>Get in touch</a></p>${post.draft ? '' : `
       <p class="bk-share">Share this post: <a href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}`,
   };
 }

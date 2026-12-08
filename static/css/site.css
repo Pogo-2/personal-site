@@ -679,6 +679,19 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body hr { border: 0; border-top: 1px solid var(--glass-edge); margin: 2rem 0; }
 .post-body .footnote-definition { font-size: 0.88rem; }
 
+/* After each post (js/blog/standard.js, scripts/build-pages.py). */
+.author-box {
+  margin: 2.4rem 0 0;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--glass-edge);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--sans);
+}
+.author-box p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+.author-box strong { color: var(--ink); font-weight: 600; }
+.author-box .cta { margin-top: 0.9rem; }
 .share-line { margin: 2rem 0 0; font: 0.85rem/1.5 var(--sans); color: var(--ink-faint); overflow-wrap: anywhere; }
 .share-line a { color: var(--accent); }
 .post-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--glass-edge); }

@@ -8,7 +8,7 @@
   --paper: #eef1ec;
   --paper-edge: #d8dfd6;
   --page-ink: #1e2a24;
-  --page-faint: #6c7b72;
+  --page-faint: #57655c; /* 5.2:1 on --paper */
   --link: #3d6a36;
   --leather: #1d3529;
   --gilt: #cfe7a6;
@@ -175,6 +175,8 @@ body.book-open .site-name { opacity: 1; visibility: visible; }
 .bk-body > p:first-of-type::first-letter { float: left; margin: 0.06em 0.08em 0 0; font-size: 3.2em; line-height: 0.85; color: var(--link); }
 .bk-end { margin-top: 1.2em !important; text-align: center !important; color: var(--page-faint); }
 .bk-share { margin-top: 0.6em !important; text-align: center !important; font-size: 0.72em; color: var(--page-faint); overflow-wrap: anywhere; }
+.bk-author { margin-top: 0.4em !important; text-align: center !important; font-size: 0.8em; font-style: italic; color: var(--page-faint); }
+.bk-author a { font-style: normal; }
 
 /* Contents and chapter openings. */
 .bk-chapter { break-before: column; }
