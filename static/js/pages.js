@@ -25,7 +25,10 @@ export const PAGES = {
 
 const listeners = [];
 const cache = new Map();
-let siteTitle = document.title;
+// The home view's title ("Ben Germany · Senior Backend Engineer"), and the
+// site name that page titles end with ("Experience · Ben Germany").
+let homeTitle = document.title;
+let siteTitle = homeTitle.split(' · ')[0];
 let current = null; // the page shown, or null on the home view
 let requestId = 0;
 let overlayOpen = false; // panel or book: the scene drops resolution behind it
@@ -54,8 +57,12 @@ export function navigate(name, ...rest) {
   }
 }
 
+/** The site's name, as page titles end with it ("Ben Germany"). */
+export const siteName = () => siteTitle;
+
 export function initPages() {
-  siteTitle = document.title;
+  homeTitle = document.title;
+  siteTitle = homeTitle.split(' · ')[0];
   const panel = document.getElementById('panel');
   const body = panel.querySelector('.panel-body');
   const navLinks = [...document.querySelectorAll('[data-page]')];
@@ -90,7 +97,7 @@ export function initPages() {
   }
 
   function setTitle(title) {
-    document.title = title ? `${title} · ${siteTitle}` : siteTitle;
+    document.title = title ? `${title} · ${siteTitle}` : homeTitle;
   }
 
   function setCurrent(name) {
