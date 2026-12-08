@@ -76,6 +76,7 @@ jobs:
         run: |
           cargo run -q -p publisher -- content target/blog --base-url https://content.bengermany.com
           python3 scripts/build-pages.py --blog target/blog
+          python3 scripts/version-assets.py
           python3 scripts/check-site.py --generated
 
   deploy:
