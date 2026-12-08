@@ -39,6 +39,10 @@ export function initContact() {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     opener = link;
+    // "Open mail app" uses the opener's address and subject (a reply to a
+    // post gets "Re: your post" rather than "Contract enquiry").
+    const mailApp = el.querySelector('a[href^="mailto:"]');
+    if (mailApp) mailApp.href = link.href;
     el.showPopover();
     el.querySelector('[data-copy]')?.focus();
   });
