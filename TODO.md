@@ -74,9 +74,7 @@ Recruiters often open links on their phones. So far the site has been checked on
   - Once merged: add "post-quantum" to the VoiceChat project card, and write a blog post about it.
 - [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
   - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
-  - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
-  - **Fix (Ben, about 5 minutes, no code):** in Cloudflare set **SSL/TLS → Full (strict)**, then set `cloudflare_proxied = true` in `infra/terraform.tfvars` and `terraform apply`. Cloudflare's edge then serves TLS 1.3 with hybrid post-quantum key exchange, plus caching. The steps are already in README → Custom domain.
-  - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
+  - `bengermany.com` offered only **TLS 1.2** straight from the Lightsail endpoint. Since 2026-12-08 it goes through Cloudflare's proxy and **negotiates `X25519MLKEM768` over TLS 1.3**. ✅
 
 ## Next up
 
@@ -126,7 +124,8 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [ ] VoiceChat: `futures` and `tracing-subscriber` are reported as unused dependencies of `voicechat-core`. Remove them?
 - [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
-- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above). `terraform plan -var cloudflare_proxied=true` is ready (2 DNS records, proxied false → true). It waits only on Ben confirming SSL/TLS → **Full (strict)** in Cloudflare; then apply, and set the repo variable `TRUSTED_PROXY_HOPS=2`
+- [x] Cloudflare proxy on (2026-12-08): `bengermany.com` now negotiates **TLS 1.3 with `X25519MLKEM768`** (checked with OpenSSL 3.5), the site, analytics and the landscape work through it, `terraform.tfvars` has `cloudflare_proxied = true`, and the repo variable `TRUSTED_PROXY_HOPS=2` is set
+- [ ] **Cloudflare: Caching > Configuration > Browser Cache TTL → "Respect Existing Headers".** It's currently overriding the server's `no-cache` with `max-age=14400` on JS, CSS and images, so after a deploy a returning visitor can get new HTML with up-to-4-hour-old scripts. The API token can't change zone settings
 
 - [x] Release #23 (develop → main) deployed 2026-12-07: all pages, `/about/` etc., the PDF, the sitemap and the security headers are live
 - [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
