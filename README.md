@@ -277,7 +277,16 @@ issued, attaches it to the service and points the domain at it.
    `terraform output site_urls` (DNS can take a few minutes to catch up).
 6. **Optional, Cloudflare proxy:** once the domain works, set Cloudflare
    **SSL/TLS > Overview** to **Full (strict)**, set `cloudflare_proxied = true`
-   and `terraform apply`. Validation records always stay DNS-only.
+   and `terraform apply`. Validation records always stay DNS-only. Then:
+   - set **Caching > Configuration > Browser Cache TTL** to **Respect Existing
+     Headers**. Otherwise Cloudflare replaces the server's `no-cache` with a
+     4-hour browser cache for JS, CSS and images, and after a deploy a
+     returning visitor can get the new page with old scripts;
+   - set the repository variable `TRUSTED_PROXY_HOPS=2`, so the server logs
+     visitors' addresses rather than Cloudflare's.
+
+   This gives TLS 1.3 with the hybrid post-quantum key exchange
+   (`X25519MLKEM768`). The Lightsail endpoint on its own offers only TLS 1.2.
 
 **Cost:** a Lightsail container service is a flat monthly price per size
 (`nano` is the smallest), plus ECR for stored images. Check current pricing for
