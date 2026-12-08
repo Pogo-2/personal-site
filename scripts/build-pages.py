@@ -133,6 +133,16 @@ def contact_card():
     return found.group(1) if found else ""
 
 
+def snippet(text, limit=160):
+    """`text` cut at a word boundary to fit in `limit` characters, for the
+    meta description (search results show about 155-160). Link previews get
+    the full text (og:description)."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(".,;:")
+    return cut + "…"
+
+
 def page_image(name):
     """The page's own preview picture (scripts/og-images.py), if it was made."""
     image = f"/img/og/pages/{name}.jpg"
@@ -161,7 +171,7 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="{PLAIN_CSP}">
   <title>{html.escape(full_title)}</title>
-  <meta name="description" content="{html.escape(description)}">
+  <meta name="description" content="{html.escape(snippet(description))}">
   <link rel="canonical" href="{canonical}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">

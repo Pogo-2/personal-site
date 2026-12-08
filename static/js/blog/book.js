@@ -12,6 +12,7 @@
 // a copy of the post laid out in columns and shifted to show its page.
 
 import { loadSubjects, loadIndex, loadPost, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects } from './data.js';
+import { siteName } from '../pages.js';
 
 const SINGLE_BELOW = 760; // px of viewport width: one page instead of a spread
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -459,7 +460,7 @@ function sheetHtml(cls) {
 }
 
 function create() {
-  const site = document.title.split(' · ').pop();
+  const site = siteName();
   const overlay = document.createElement('div');
   overlay.className = 'book-overlay';
   overlay.setAttribute('role', 'dialog');
