@@ -16,8 +16,14 @@ html, body {
   overflow: hidden;
   background: #fff;
   color: var(--ink);
-  font: 16px/1.6 var(--sans);
+  /* 100%, not 16px: respects a visitor's own default text size. Everything
+     else is in rem, so it all scales with this. */
+  font: 100%/1.6 var(--sans);
 }
+/* Big monitors: scale the whole interface up a step, so the text and panel
+   don't sit small in a corner of a 1440p or 4K screen. */
+@media (min-width: 1800px) { html { font-size: 112.5%; } }
+@media (min-width: 2300px) { html { font-size: 125%; } }
 
 /* 100dvh: the visible height on phones, excluding the browser's toolbars
    (100vh is the fallback for older browsers). */
