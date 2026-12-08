@@ -27,6 +27,9 @@ static/               # everything the browser gets (this is the site)
   js/terrain-worker.js# builds terrain rows in parallel Web Workers
   js/shaders.js       # GLSL: terrain, grass, sea, sky, mist, fog, grading
   js/gl.js            # WebGL + matrix helpers
+  js/contact.js       # the "Get in touch" card and Copy email buttons
+  js/analytics.js     # PostHog web analytics (cookieless; only with a token)
+  img/og-bg.jpg       # clean landscape behind the generated preview images
   audio/              # 15-minute ambience loop (Opus/WebM + AAC fallback)
   scene.wasm          # build output (not committed), see below
 scene/                # the landscape generator, compiled to WebAssembly
@@ -40,6 +43,11 @@ scripts/
   build-wasm.ps1      # builds scene/ and copies the .wasm into static/
   preview-content.ps1 # builds content/ (drafts included) for local preview
   serve.ps1           # runs rust_http_server locally, serving static/
+  og-images.py        # build time: a social preview image per page and post
+  build-pages.py      # build time: plain copies of the pages and posts, sitemap
+  version-assets.py   # build time: ?v=<hash> on every script and stylesheet URL
+  compress-static.py  # build time: .gz copies for the server to send
+  check-site.py       # CI: links, page list, JSON-LD, no phone numbers
 Dockerfile            # the site as an image, built on the server image
 infra/                # Terraform: ECR, GitHub OIDC roles, Lightsail, Cloudflare DNS, blog content (see Deployment)
 .github/workflows/    # CI/CD: deploy.yml (the site), publish-content.yml (blog posts)
@@ -324,9 +332,23 @@ pages to search engines or link-preview bots, so the Docker build runs
 `/about/`, `/experience/` and so on, with its own title, description and canonical
 URL, and rebuilds `sitemap.xml`. It does the same for the blog: each published
 post gets a plain page at `/blog/<subject>/<slug>/` (with `article` link-preview
-tags and `BlogPosting` structured data), plus a list at `/blog/`. Share those
-URLs on LinkedIn so a post gets its own preview. The copies are generated, not
-committed. To preview them:
+tags, `BlogPosting` and breadcrumb structured data), each subject with posts gets
+`/blog/<subject>/`, and there's a list at `/blog/`. Share those URLs on LinkedIn
+so a post gets its own preview. The copies are generated, not committed.
+
+The Docker build's page stage runs, in order:
+
+1. `og-images.py`: a 1200×630 preview image per page and published post (title
+   over the landscape), used as `og:image`. Needs Pillow and DejaVu fonts (in
+   the image); without Pillow it skips, and pages keep `img/og.jpg`.
+2. `build-pages.py`: the plain copies above, and the sitemap.
+3. `version-assets.py`: appends `?v=<hash of all JS and CSS>` to every script
+   and stylesheet URL, so a CDN's browser cache (Cloudflare's 4-hour default)
+   can never pair new HTML with old scripts after a deploy. It rewrites files in
+   place, so it only ever runs on the build's copy.
+4. `compress-static.py`: `.gz` copies.
+
+To preview the plain copies:
 
 ```powershell
 cargo run -p publisher -- content target/blog --base-url https://content.bengermany.com
