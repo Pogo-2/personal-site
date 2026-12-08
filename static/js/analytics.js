@@ -1,5 +1,5 @@
 // PostHog web analytics: page views, clicks (autocapture), and named events
-// for the calls to action (contact, résumé download, copy email).
+// for the calls to action (contact card, email, résumé download, copy email).
 //
 // - Only runs when the page has a project token in
 //   <meta name="posthog-token" content="phc_...">. The image build fills it
@@ -11,6 +11,8 @@
 // - The interactive site's pages are hash routes (/#/experience), which web
 //   analytics would all count as "/". Each route is recorded as the matching
 //   plain page path (/experience/), so both versions of a page add up.
+
+import { contactCardSupported } from './contact.js';
 
 const API_HOST = 'https://us.i.posthog.com';
 const ASSET_HOST = 'https://us-assets.i.posthog.com';
@@ -78,7 +80,12 @@ export function ctaEvent(target) {
   if (!el) return null;
   if (el.matches('[data-copy]')) return 'email_copied';
   const href = el.getAttribute('href') || '';
-  if (href.startsWith('mailto:')) return 'contact_clicked';
+  if (href.startsWith('mailto:')) {
+    // A "Get in touch" button opens the contact card (js/contact.js) instead.
+    const opensCard = el.matches('.button') && !el.closest('#contact-card')
+      && document.getElementById('contact-card') && contactCardSupported();
+    return opensCard ? 'contact_card_opened' : 'contact_clicked';
+  }
   if (/\.pdf($|[?#])/i.test(href)) return 'resume_downloaded';
   if (/linkedin\.com|github\.com/i.test(href)) return 'profile_link_clicked';
   return null;
