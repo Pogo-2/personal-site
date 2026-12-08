@@ -52,7 +52,19 @@
   <meta name="content-base" content="https://content.bengermany.com">
   <link rel="alternate" type="application/rss+xml" title="Ben Germany: all posts" href="https://content.bengermany.com/feeds/all.xml">
   <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/book.css">
+  <!-- Fetch the landscape and every module main.js imports straight away,
+       instead of discovering them one import level at a time. -->
+  <link rel="preload" href="scene.wasm" as="fetch" type="application/wasm" crossorigin>
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/shaders.js">
+  <link rel="modulepreload" href="js/gl.js">
+  <link rel="modulepreload" href="js/pages.js">
+  <link rel="modulepreload" href="js/radial.js">
+  <link rel="modulepreload" href="js/audio.js">
+  <link rel="modulepreload" href="js/greeting.js">
+  <link rel="modulepreload" href="js/blog/blog.js">
+  <link rel="modulepreload" href="js/blog/standard.js">
+  <link rel="modulepreload" href="js/blog/data.js">
   <!-- Without JavaScript there's no landscape and no page panel: show the
        header and hero over a painted background, with links that work. -->
   <noscript>

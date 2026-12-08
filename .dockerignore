@@ -14,6 +14,8 @@ static/scene.wasm
 infra/
 .github/
 .env.*
-# Blog posts are published to S3, not baked into the image.
-content/
+# The blog's Markdown (content/) is needed: the image build makes plain
+# /blog/ pages from it. The posts themselves are served from S3.
 static/content-local/
+# Built inside the image instead.
+static/blog/

@@ -28,6 +28,25 @@ function remember(view) {
 }
 
 let bookModule = null; // loaded on first use, so the home page stays light
+let bookCss = null;
+
+/** The book's stylesheet, added on first use (it isn't needed until then, and
+ * a <link> in the page would hold up the first paint of every visit). */
+function loadBookCss() {
+  bookCss ??= new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'css/book.css';
+    link.onload = () => resolve();
+    link.onerror = () => {
+      bookCss = null; // let a later visit try again
+      link.remove();
+      reject(new Error('could not load css/book.css'));
+    };
+    document.head.append(link);
+  });
+  return bookCss;
+}
 let renderId = 0;
 let ui = null;
 
@@ -43,7 +62,8 @@ export async function openBlog(route, pageUi) {
 
   if (preferredView() === 'book') {
     try {
-      bookModule ??= await import('./book.js');
+      // Script and stylesheet together, so the book never shows unstyled.
+      [bookModule] = await Promise.all([bookModule ?? import('./book.js'), loadBookCss()]);
       if (!isCurrent()) return;
       ui.hidePanel();
       bookModule.showBook(route, {

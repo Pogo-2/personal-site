@@ -313,6 +313,8 @@ body.panel-open .hero .cta { pointer-events: none; }
 .contact-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 0; list-style: none; }
 
 .cards { display: grid; gap: 1rem; margin-top: 1.5rem; }
+ul.cards { list-style: none; padding: 0; }
+.static-body .post-list h2 { margin: 0 0 0.3rem; font: 400 1.2rem/1.3 var(--serif); }
 .card {
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--glass-edge);
@@ -616,6 +618,8 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body hr { border: 0; border-top: 1px solid var(--glass-edge); margin: 2rem 0; }
 .post-body .footnote-definition { font-size: 0.88rem; }
 
+.share-line { margin: 2rem 0 0; font: 0.85rem/1.5 var(--sans); color: var(--ink-faint); overflow-wrap: anywhere; }
+.share-line a { color: var(--accent); }
 .post-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--glass-edge); }
 .post-nav a { max-width: 48%; text-decoration: none; color: var(--ink) !important; font-family: var(--serif); }
 .post-nav a:last-child { text-align: right; }

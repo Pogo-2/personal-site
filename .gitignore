@@ -8,6 +8,8 @@
 # build makes its own). static/resume/index.html is hand-written.
 /static/*/index.html
 !/static/resume/index.html
+# Plain blog pages, also built by scripts/build-pages.py (with --blog).
+/static/blog/
 # gzip copies made by scripts/compress-static.py at image build time.
 /static/**/*.gz
 

@@ -24,15 +24,29 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p scene --target wasm32-unknown-unknown \
  && cp target/wasm32-unknown-unknown/release/scene.wasm /scene.wasm
 
-# ---- Plain copies of the pages (/experience/, ...) for search engines --------
+# ---- The published blog posts, for their plain pages -----------------------
+# The same build publish-content.yml uploads to the content bucket (drafts
+# left out). Only the plain /blog/ pages use it; the interactive blog still
+# reads the bucket, so a post published later gets its plain page on the
+# next deploy.
+FROM rust:1-slim-trixie AS blog
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY scene ./scene
+COPY publisher ./publisher
+COPY content ./content
+RUN --mount=type=cache,target=/usr/local/cargo/registry     --mount=type=cache,target=/src/target     cargo run --release --locked -p publisher -- content /blog --base-url https://content.bengermany.com
+
+# ---- Plain copies of the pages (/experience/, /blog/...) for search engines ---
 FROM python:3-slim AS pages
 WORKDIR /src
 COPY static ./static
 COPY scripts/build-pages.py scripts/compress-static.py ./scripts/
 COPY --from=wasm /scene.wasm ./static/scene.wasm
+COPY --from=blog /blog /blog
 # Plain page copies first, then gzip copies of every text file (served by
 # rust_http_server to browsers that accept gzip).
-RUN python3 scripts/build-pages.py && python3 scripts/compress-static.py
+RUN python3 scripts/build-pages.py --blog /blog && python3 scripts/compress-static.py
 
 # ---- The server, serving this site ------------------------------------------
 FROM ${SERVER_IMAGE}

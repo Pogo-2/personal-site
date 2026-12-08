@@ -143,6 +143,8 @@ function renderPost(body, post, subject, allPosts, hooks) {
       ${book}
     </header>
     <div class="post-body"></div>
+    ${post.draft ? '' : /* the plain copy of this post (scripts/build-pages.py), which previews properly when shared */
+      `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}
     ${newer || older ? `<nav class="post-nav" aria-label="More in ${esc(subject?.name || 'this subject')}">${link(newer, 'Newer')}${link(older, 'Older')}</nav>` : ''}`;
   // The publisher has already rendered the Markdown and escaped any raw HTML.
   article.querySelector('.post-body').innerHTML = post.html;
