@@ -139,6 +139,18 @@ export function initPages() {
     body.querySelector('h1')?.focus({ preventScroll: true });
   }
 
+  function showNotFound() {
+    const links = Object.entries(PAGES)
+      .map(([page, title]) => `<li><a href="#/${page}">${title}</a></li>`).join('');
+    body.innerHTML = `<h1 tabindex="-1">Page not found</h1>
+      <p class="lede">That link doesn't lead to a page on this site. Here's what there is:</p>
+      <ul class="contact-list">${links}</ul>`;
+    panel.scrollTop = 0;
+    setTitle('Page not found');
+    showPanel();
+    body.querySelector('h1')?.focus({ preventScroll: true });
+  }
+
   function route() {
     // #/name, optionally followed by /segments (only the blog uses them).
     const m = location.hash.match(/^#\/([a-z0-9-]+)((?:\/[a-z0-9-]+)*)\/?$/);
@@ -148,8 +160,14 @@ export function initPages() {
     if (!name || !(name in PAGES)) {
       requestId++;
       closeBlog();
-      hidePanel();
       setCurrent(null);
+      // A page link that leads nowhere (#/projets, an old link): say so,
+      // rather than silently showing the home view.
+      if (location.hash.startsWith('#/') && location.hash.length > 2) {
+        showNotFound();
+        return;
+      }
+      hidePanel();
       setTitle('');
       return;
     }
