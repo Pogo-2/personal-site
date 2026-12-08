@@ -246,7 +246,9 @@ def build_blog(blog_dir, titles):
         path = f"/blog/{post['subject']}/{post['slug']}/"
         meta = f'{format_date(post["date"])} · {post["reading_minutes"]} min read'
         if subject.get("name"):
-            meta += f' · {html.escape(subject["name"])}'
+            meta += f' · <a href="/blog/{post["subject"]}/">{html.escape(subject["name"])}</a>'
+        more_links = (f'<a href="/blog/{post["subject"]}/">More in {html.escape(subject["name"])}</a> · '
+                      if subject.get("name") else "") + '<a href="/blog/">All posts</a>'
         # "Random thoughts & questions" posts invite answers (as in js/blog/standard.js).
         reply_prompt = ('  <p class="reply-prompt">Have an answer, or a better question?\n'
                         '    <a href="mailto:germanyben64@gmail.com?subject='
@@ -269,7 +271,7 @@ def build_blog(blog_dir, titles):
       <a class="button" href="/experience/">See my experience</a>
     </div>
   </aside>
-  <p><a href="/blog/">More posts</a></p>
+  <p class="more-posts">{more_links}</p>
 </article>"""
         ld = {
             "@context": "https://schema.org",
@@ -291,16 +293,43 @@ def build_blog(blog_dir, titles):
                              og_image=post_image(post)), encoding="utf-8")
         paths.append((path, post["date"]))
 
-    items = "\n".join(
-        f"""  <li class="card">
+    def post_list(chosen):
+        return "\n".join(
+            f"""  <li class="card">
     <h2><a href="/blog/{p['subject']}/{p['slug']}/">{html.escape(p['title'])}</a></h2>
     <p class="meta"><time datetime="{html.escape(p['date'])}">{format_date(p['date'])}</time> · {p['reading_minutes']} min read</p>
     <p>{html.escape(p['summary'])}</p>
-  </li>""" for p in posts) or "  <li>Nothing published yet.</li>"
+  </li>""" for p in chosen) or "  <li>Nothing published yet.</li>"
+
+    # A page per subject that has posts (/blog/technology/), like #/blog/technology.
+    listed = [s for s in sorted(subjects.values(), key=lambda s: s.get("order", 0))
+              if any(p["subject"] == s["slug"] for p in posts)]
+    subject_paths = []
+    for s in listed:
+        chosen = [p for p in posts if p["subject"] == s["slug"]]
+        path = f"/blog/{s['slug']}/"
+        body = f"""<p class="crumbs"><a href="/blog/">← Blog</a></p>
+<h1>{html.escape(s['name'])}</h1>
+<p class="lede">{html.escape(s.get('description', ''))}</p>
+<ul class="cards post-list">
+{post_list(chosen)}
+</ul>
+<p><a href="{CONTENT}/feeds/{s['slug']}.xml">RSS feed for {html.escape(s['name'])}</a></p>"""
+        out = STATIC / path.strip("/") / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(shell(title=f"{s['name']} · Blog",
+                             description=s.get("description") or f"{s['name']} posts by {NAME}.",
+                             path=path, body=body, current="blog", interactive=f"#/blog/{s['slug']}",
+                             titles=titles, og_image=page_image("blog")), encoding="utf-8")
+        subject_paths.append((path, max(p["date"] for p in chosen)))
+
+    browse = ('<p class="subject-links">Browse by subject: '
+              + " · ".join(f'<a href="/blog/{s["slug"]}/">{html.escape(s["name"])}</a>' for s in listed)
+              + "</p>\n") if len(listed) > 1 else ""
     body = f"""<h1>Blog</h1>
 <p class="lede">Writing on technology and other things I'm thinking about.</p>
-<ul class="cards post-list">
-{items}
+{browse}<ul class="cards post-list">
+{post_list(posts)}
 </ul>
 <p><a href="{CONTENT}/feeds/all.xml">RSS feed</a></p>"""
     (out_root / "index.html").write_text(
@@ -308,7 +337,7 @@ def build_blog(blog_dir, titles):
               body=body, current="blog", interactive="#/blog", titles=titles,
               og_image=page_image("blog")), encoding="utf-8")
     newest = max((date for _, date in paths), default=None)
-    return [("/blog/", newest)] + paths
+    return [("/blog/", newest)] + subject_paths + paths
 
 
 def main():
