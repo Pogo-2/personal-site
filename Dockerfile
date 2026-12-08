@@ -44,9 +44,12 @@ COPY static ./static
 COPY scripts/build-pages.py scripts/compress-static.py ./scripts/
 COPY --from=wasm /scene.wasm ./static/scene.wasm
 COPY --from=blog /blog /blog
+# PostHog project token for web analytics (public by design: it can only
+# send events). Empty means analytics off. See js/analytics.js.
+ARG POSTHOG_PROJECT_TOKEN=""
 # Plain page copies first, then gzip copies of every text file (served by
 # rust_http_server to browsers that accept gzip).
-RUN python3 scripts/build-pages.py --blog /blog && python3 scripts/compress-static.py
+RUN POSTHOG_PROJECT_TOKEN="$POSTHOG_PROJECT_TOKEN" python3 scripts/build-pages.py --blog /blog && python3 scripts/compress-static.py
 
 # ---- The server, serving this site ------------------------------------------
 FROM ${SERVER_IMAGE}
