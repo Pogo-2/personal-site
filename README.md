@@ -220,6 +220,27 @@ Actions > Secrets). The deploy workflow passes it to the server. Lightsail
 stores it as a plain environment variable on the service, visible in the
 Lightsail console to anyone with access to your AWS account.
 
+**PostHog web analytics:** the same secret turns on page-view and click
+analytics in the browser (`static/js/analytics.js`). The image build passes it
+to `scripts/build-pages.py`, which fills it into the pages'
+`<meta name="posthog-token">`. A project token is public by design (it can
+only send events). Locally the variable isn't set, so local and test copies
+send nothing. Choices made:
+
+- **No cookies or local storage** (`persistence: 'memory'`), so no consent
+  banner: each visit is counted, but visitors aren't followed across visits.
+- **Hash routes count as pages**: `/#/experience` is recorded as
+  `/experience/`, the same path as the plain copy, so both add up in
+  *Web analytics*.
+- **Clicks** (autocapture) show résumé downloads and "Get in touch".
+- **No session recording**, and Do Not Track is respected. PostHog also drops
+  obvious bots.
+
+To try it locally against a test project:
+`$env:POSTHOG_PROJECT_TOKEN="phc_..."; python scripts/build-pages.py`, then
+`git checkout static/index.html static/resume/index.html static/404.html`
+to put the empty placeholders back.
+
 ### Custom domain (Cloudflare)
 
 Terraform creates a Lightsail certificate for your domain (and `www`), adds the

@@ -8,7 +8,7 @@
        allows compiling the terrain wasm, nothing else. If the content-base
        below changes, change it here too. (frame-ancestors can't be set in a
        meta tag; the server sends X-Frame-Options instead.) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://content.bengermany.com; connect-src 'self' https://content.bengermany.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://content.bengermany.com; connect-src 'self' https://content.bengermany.com https://us.i.posthog.com https://us-assets.i.posthog.com; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <!-- viewport-fit=cover: draw under the notch and home indicator; the CSS
        keeps text and buttons inside the safe area (env(safe-area-inset-*)). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -51,6 +51,9 @@
        README, Blog). Not part of this image: posts publish without a redeploy. -->
   <meta name="content-base" content="https://content.bengermany.com">
   <link rel="alternate" type="application/rss+xml" title="Ben Germany: all posts" href="https://content.bengermany.com/feeds/all.xml">
+  <!-- PostHog project token for web analytics (js/analytics.js). Empty here;
+       the image build fills it in, so local copies send nothing. -->
+  <meta name="posthog-token" content="">
   <link rel="stylesheet" href="css/site.css">
   <!-- Fetch the landscape and every module main.js imports straight away,
        instead of discovering them one import level at a time. -->
@@ -62,6 +65,7 @@
   <link rel="modulepreload" href="js/radial.js">
   <link rel="modulepreload" href="js/audio.js">
   <link rel="modulepreload" href="js/greeting.js">
+  <link rel="modulepreload" href="js/analytics.js">
   <link rel="modulepreload" href="js/blog/blog.js">
   <link rel="modulepreload" href="js/blog/standard.js">
   <link rel="modulepreload" href="js/blog/data.js">

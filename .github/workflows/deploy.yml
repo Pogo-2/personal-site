@@ -7,8 +7,13 @@
 #   AWS_SITE_ROLE_ARN       IAM role this workflow assumes via OIDC
 #   LIGHTSAIL_SERVICE_NAME  set once the service exists; until then images are
 #                           pushed but nothing is deployed
+#   TRUSTED_PROXY_HOPS      optional, default 1 (the Lightsail load balancer).
+#                           Set to 2 when Cloudflare's proxy is on
+#                           (cloudflare_proxied in infra/), so the server logs
+#                           the visitor's address rather than Cloudflare's
 # Optional repository secret (Settings > Secrets and variables > Actions > Secrets):
-#   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog
+#   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog, and turn on the
+#                           site's web analytics (js/analytics.js)
 name: Deploy
 
 on:
@@ -103,6 +108,7 @@ jobs:
           push: true
           build-args: |
             SERVER_IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.SERVER_REPOSITORY }}:latest
+            POSTHOG_PROJECT_TOKEN=${{ secrets.POSTHOG_PROJECT_TOKEN }}
           tags: |
             ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:${{ github.sha }}
             ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:latest
@@ -116,16 +122,19 @@ jobs:
           # The exact image for this commit (not :latest), so every deploy is traceable.
           IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:${{ github.sha }}
           POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
+          # Proxies in front of the server (see the variables list at the top).
+          TRUSTED_PROXY_HOPS: ${{ vars.TRUSTED_PROXY_HOPS || '1' }}
         run: |
           set -euo pipefail
 
           # The container: this commit's image, listening on 8080 (HTTP_ADDR in
           # the server image), plus server settings as environment variables.
-          jq -n --arg image "$IMAGE" --arg service "$SERVICE" --arg token "$POSTHOG_PROJECT_TOKEN" '{
+          jq -n --arg image "$IMAGE" --arg service "$SERVICE" --arg token "$POSTHOG_PROJECT_TOKEN" \
+            --arg hops "$TRUSTED_PROXY_HOPS" '{
             site: {
               image: $image,
               ports: { "8080": "HTTP" },
-              environment: ({ RUST_LOG: "info", OTEL_SERVICE_NAME: $service }
+              environment: ({ RUST_LOG: "info", OTEL_SERVICE_NAME: $service, TRUSTED_PROXY_HOPS: $hops }
                 + (if $token != "" then { POSTHOG_PROJECT_TOKEN: $token } else {} end))
             }
           }' > containers.json
