@@ -350,6 +350,12 @@ body.panel-open .hero .cta { pointer-events: none; }
   font-family: var(--sans);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
+/* Browsers without the popover API (Safari before 17, Firefox before 125)
+   don't know the `popover` attribute, so nothing would hide the card. There,
+   "Get in touch" is a plain mailto: link (js/contact.js), so hide it for good. */
+@supports not selector(:popover-open) {
+  .contact-card { display: none; }
+}
 .contact-card::backdrop { background: rgba(6, 12, 10, 0.45); }
 .contact-card h2 { margin: 0 2.5rem 0.5rem 0; font: 400 1.5rem/1.2 var(--serif); }
 .contact-card p { margin: 0 0 0.9rem; color: var(--ink-soft); line-height: 1.5; }

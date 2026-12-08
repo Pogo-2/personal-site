@@ -75,8 +75,12 @@ jobs:
         # As the Docker build does, so a problem shows up here, not at deploy.
         run: |
           cargo run -q -p publisher -- content target/blog --base-url https://content.bengermany.com
-          sudo apt-get install -y -qq fonts-dejavu-core > /dev/null
-          python3 -m pip install --quiet pillow
+          # Fonts and Pillow for the preview images: from apt, so it works with
+          # the runner's externally managed Python (PEP 668).
+          if ! dpkg -s fonts-dejavu-core python3-pil > /dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-dejavu-core python3-pil
+          fi
           python3 scripts/og-images.py --blog target/blog
           python3 scripts/build-pages.py --blog target/blog
           python3 scripts/version-assets.py

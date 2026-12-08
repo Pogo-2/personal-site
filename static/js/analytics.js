@@ -69,21 +69,23 @@ export function initAnalytics() {
   // The clicks that matter for hiring, as named events, so they can be
   // charted directly (autocapture records them too, but only as raw clicks).
   document.addEventListener('click', (e) => {
-    const name = ctaEvent(e.target);
+    const name = ctaEvent(e.target, e);
     if (name) window.posthog.capture(name, { $pathname: virtualPath() });
   }, { capture: true });
 }
 
 /** The named event for a click on a call to action, or null. */
-export function ctaEvent(target) {
+export function ctaEvent(target, click = {}) {
   const el = target?.closest?.('a, button');
   if (!el) return null;
   if (el.matches('[data-copy]')) return 'email_copied';
   const href = el.getAttribute('href') || '';
   if (href.startsWith('mailto:')) {
     // A "Get in touch" button opens the contact card (js/contact.js) instead.
+    // (Not for modified clicks: those follow the link, as in contact.js.)
+    const modified = click.ctrlKey || click.metaKey || click.shiftKey || click.altKey || (click.button ?? 0) !== 0;
     const opensCard = el.matches('.button, [data-contact]') && !el.closest('#contact-card')
-      && document.getElementById('contact-card') && contactCardSupported();
+      && document.getElementById('contact-card') && contactCardSupported() && !modified;
     return opensCard ? 'contact_card_opened' : 'contact_clicked';
   }
   if (/\.pdf($|[?#])/i.test(href)) return 'resume_downloaded';
