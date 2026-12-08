@@ -6,6 +6,7 @@ Dockerfile
 compose.yaml
 README.md
 scripts/
+!scripts/og-images.py
 !scripts/build-pages.py
 !scripts/version-assets.py
 !scripts/compress-static.py
@@ -20,3 +21,4 @@ infra/
 static/content-local/
 # Built inside the image instead.
 static/blog/
+static/img/og/

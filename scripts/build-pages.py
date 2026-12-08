@@ -132,7 +132,14 @@ def contact_card():
     return found.group(1) if found else ""
 
 
-def shell(*, title, description, path, body, current, interactive, titles, og_type="website", head_extra=""):
+def post_image(post):
+    """The post's own preview picture (scripts/og-images.py), if it was made."""
+    image = f"/img/og/{post['subject']}/{post['slug']}.jpg"
+    return image if (STATIC / image.lstrip("/")).is_file() else "/img/og.jpg"
+
+
+def shell(*, title, description, path, body, current, interactive, titles, og_type="website", head_extra="",
+          og_image="/img/og.jpg"):
     """A complete plain page. `path` is its URL path (/about/), `interactive`
     the hash route of the same page in the interactive site."""
     canonical = f"{SITE}{path}"
@@ -156,7 +163,10 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <meta property="og:title" content="{html.escape(full_title)}">
   <meta property="og:description" content="{html.escape(description)}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{SITE}/img/og.jpg">
+  <meta property="og:image" content="{SITE}{og_image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{html.escape(title)}, by {NAME}">
   <meta name="twitter:card" content="summary_large_image">
 {head_extra}  <meta name="posthog-token" content="{html.escape(posthog_token())}">
   <script type="module" src="/js/analytics-boot.js"></script>
@@ -263,7 +273,8 @@ def build_blog(blog_dir, titles):
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(shell(title=post["title"], description=post["summary"], path=path, body=body,
                              current="blog", interactive=f"#/blog/{post['subject']}/{post['slug']}",
-                             titles=titles, og_type="article", head_extra=head), encoding="utf-8")
+                             titles=titles, og_type="article", head_extra=head,
+                             og_image=post_image(post)), encoding="utf-8")
         paths.append((path, post["date"]))
 
     items = "\n".join(

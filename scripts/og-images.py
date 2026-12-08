@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Draw a social preview image for each published blog post.
+
+    python3 scripts/og-images.py --blog <publisher output>
+
+Writes static/img/og/<subject>/<slug>.jpg (1200x630, the size LinkedIn, Slack
+and others show) for every post that isn't a draft: the post's title over the
+landscape (static/img/og-bg.jpg), with its subject and the site's name.
+build-pages.py then points each post page's og:image at its picture, so a
+shared post previews as itself instead of as the home page.
+
+Run at image build time, before build-pages.py (see the Dockerfile). Needs
+Pillow and a serif and a sans font (DejaVu, from the fonts-dejavu-core
+package, in the image). Without Pillow it prints a note and does nothing, and
+the posts keep the site's default image.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATIC = ROOT / "static"
+BACKGROUND = STATIC / "img" / "og-bg.jpg"
+OUT = STATIC / "img" / "og"
+SIZE = (1200, 630)
+MARGIN = 64
+
+# The site's colours (static/css/site.css).
+INK = (244, 247, 242)
+INK_SOFT = (214, 220, 212)
+ACCENT = (207, 231, 166)
+SHADE = (10, 22, 18)
+
+# DejaVu in the image; the others let it run on a Mac or Windows too.
+SERIF = ["/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+         "/Library/Fonts/Georgia.ttf", "C:/Windows/Fonts/georgia.ttf"]
+SANS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/Library/Fonts/Arial.ttf", "C:/Windows/Fonts/segoeui.ttf"]
+
+
+def font(candidates, size):
+    from PIL import ImageFont
+    for path in candidates:
+        if pathlib.Path(path).exists():
+            return ImageFont.truetype(path, size)
+    raise SystemExit(f"og-images: no font found (tried {', '.join(candidates)})")
+
+
+def wrap(draw, text, face, width):
+    """Split `text` into lines no wider than `width` pixels."""
+    lines, line = [], ""
+    for word in text.split():
+        trial = f"{line} {word}".strip()
+        if draw.textlength(trial, font=face) <= width or not line:
+            line = trial
+        else:
+            lines.append(line)
+            line = word
+    if line:
+        lines.append(line)
+    return lines
+
+
+def tracked(draw, xy, text, face, fill, spacing):
+    """Draw `text` with extra space between letters (like the site's labels)."""
+    x, y = xy
+    for ch in text:
+        draw.text((x, y), ch, font=face, fill=fill)
+        x += draw.textlength(ch, font=face) + spacing
+
+
+def picture(title, subject):
+    from PIL import Image, ImageDraw
+
+    image = Image.open(BACKGROUND).convert("RGB").resize(SIZE)
+    # Darken towards the bottom, where the text goes, so it reads on grass.
+    shade = Image.new("L", SIZE)
+    shade_draw = ImageDraw.Draw(shade)
+    top = int(SIZE[1] * 0.1)
+    for y in range(top, SIZE[1]):
+        shade_draw.line([(0, y), (SIZE[0], y)], fill=int(225 * ((y - top) / (SIZE[1] - top)) ** 0.8))
+    image = Image.composite(Image.new("RGB", SIZE, SHADE), image, shade)
+    draw = ImageDraw.Draw(image)
+
+    width = SIZE[0] - 2 * MARGIN
+    # The largest title size that fits in three lines.
+    for size in (64, 58, 52, 46, 40):
+        face = font(SERIF, size)
+        lines = wrap(draw, title, face, width)
+        if len(lines) <= 3:
+            break
+    else:
+        lines = lines[:3]
+        lines[-1] = lines[-1].rstrip(".,;:") + "…"
+    line_height = int(size * 1.18)
+
+    footer = font(SANS, 24)
+    label = font(SANS, 22)
+    y = SIZE[1] - MARGIN - 24
+    draw.text((MARGIN, y), "Ben Germany · Senior Backend Engineer · bengermany.com", font=footer, fill=INK_SOFT)
+    y -= 34 + line_height * len(lines)
+    for i, line in enumerate(lines):
+        draw.text((MARGIN, y + i * line_height), line, font=face, fill=INK)
+    y -= 46
+    tracked(draw, (MARGIN, y), subject.upper(), label, ACCENT, spacing=3)
+    return image
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--blog", required=True, help="the publisher's output directory")
+    args = parser.parse_args()
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print("og-images: Pillow isn't installed, so posts keep the default preview image")
+        return 0
+
+    blog = pathlib.Path(args.blog)
+    subjects = {s["slug"]: s for s in json.loads((blog / "subjects.json").read_text(encoding="utf-8"))["subjects"]}
+    posts = [p for p in json.loads((blog / "index.json").read_text(encoding="utf-8"))["posts"] if not p.get("draft")]
+    for post in posts:
+        out = OUT / post["subject"] / f"{post['slug']}.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        name = subjects.get(post["subject"], {}).get("name", post["subject"])
+        picture(post["title"], name).save(out, "JPEG", quality=86, optimize=True, progressive=True)
+    print(f"og-images: wrote {len(posts)} preview image(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
