@@ -151,7 +151,10 @@ body.book-open .site-nav { opacity: 0; visibility: hidden; }
    only the site name stays clickable. */
 body.book-open .site-header { pointer-events: none; }
 body.book-open .site-name { pointer-events: auto; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Text links get slightly rounded corners; buttons keep their own shape
+   (pills and circles), which the outline follows. */
+a:not(.button, .nav-button):focus-visible { border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
 .hero {
