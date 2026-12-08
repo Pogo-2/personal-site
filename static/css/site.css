@@ -685,6 +685,10 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body hr { border: 0; border-top: 1px solid var(--glass-edge); margin: 2rem 0; }
 .post-body .footnote-definition { font-size: 0.88rem; }
 
+/* Under "Random thoughts & questions" posts: an invitation to reply. */
+.reply-prompt { margin: 2rem 0 0; font: italic 1.05rem/1.5 var(--serif); color: var(--ink); }
+.reply-prompt a { color: var(--accent); }
+
 /* After each post (js/blog/standard.js, scripts/build-pages.py). */
 .author-box {
   margin: 2.4rem 0 0;

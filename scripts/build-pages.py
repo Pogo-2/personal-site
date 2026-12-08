@@ -28,6 +28,7 @@ import shutil
 import pathlib
 import re
 import sys
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
@@ -238,6 +239,11 @@ def build_blog(blog_dir, titles):
         meta = f'{format_date(post["date"])} · {post["reading_minutes"]} min read'
         if subject.get("name"):
             meta += f' · {html.escape(subject["name"])}'
+        # "Random thoughts & questions" posts invite answers (as in js/blog/standard.js).
+        reply_prompt = ('  <p class="reply-prompt">Have an answer, or a better question?\n'
+                        '    <a href="mailto:germanyben64@gmail.com?subject='
+                        + html.escape(urllib.parse.quote("Re: " + post["title"])) + '" data-contact>Email me</a>.'
+                        " I'd like to hear it.</p>\n") if post["subject"] == "random-thoughts" else ""
         # Code blocks scroll sideways: focusable, so keyboard users can scroll them.
         post_html = re.sub(r"<pre(?=[ >])", '<pre tabindex="0"', full["html"])
         body = f"""<article class="blog-post">
@@ -248,7 +254,7 @@ def build_blog(blog_dir, titles):
   <div class="post-body">
 {post_html}
   </div>
-  <aside class="author-box" aria-label="About the author">
+{reply_prompt}  <aside class="author-box" aria-label="About the author">
     <p>I'm <strong>Ben Germany</strong>, a senior backend engineer in Dallas, available for contract work.</p>
     <div class="cta">
       <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
