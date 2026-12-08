@@ -320,6 +320,52 @@ body.panel-open .hero .cta { pointer-events: none; }
 .copy-button:hover { color: var(--ink); border-color: var(--accent); }
 .static-page .copy-button { display: none; }
 
+/* "Get in touch" card (js/contact.js): a native popover, centred on screen. */
+.contact-card {
+  box-sizing: border-box;
+  width: min(25rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.6rem 1.6rem 1.3rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: rgba(14, 26, 22, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-family: var(--sans);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.contact-card::backdrop { background: rgba(6, 12, 10, 0.45); }
+.contact-card h2 { margin: 0 2.5rem 0.5rem 0; font: 400 1.5rem/1.2 var(--serif); }
+.contact-card p { margin: 0 0 0.9rem; color: var(--ink-soft); line-height: 1.5; }
+.contact-card .contact-email {
+  margin: 1rem 0 0.2rem;
+  font-size: 1.1rem;
+  color: var(--ink);
+  user-select: all; /* one click selects the whole address */
+  overflow-wrap: anywhere;
+}
+.contact-card .cta { margin: 0.6rem 0 1.1rem; }
+.contact-card .contact-more { margin: 0; font-size: 0.9rem; }
+.contact-card .contact-more a { color: var(--accent); text-underline-offset: 3px; }
+.contact-card .close {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  width: 2.4rem; height: 2.4rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.contact-card .close:hover { background: rgba(255, 255, 255, 0.08); }
+@media (prefers-reduced-motion: no-preference) {
+  .contact-card:popover-open { animation: card-in 0.22s ease-out; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.98); } }
+}
+
 /* Resume page. */
 .glance { padding-left: 1.2rem; }
 .glance li { margin: 0.45rem 0; }

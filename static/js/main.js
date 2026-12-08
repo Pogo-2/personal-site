@@ -11,6 +11,7 @@ import { initRadialMenu } from './radial.js';
 import { initAmbience } from './audio.js';
 import { initGreeting } from './greeting.js';
 import { initAnalytics } from './analytics.js';
+import { initContact, initCopyButtons } from './contact.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.has('debug');
@@ -382,6 +383,8 @@ function seaMesh(cx, cz, angleMin, angleMax, radiusMin, radiusMax) {
 
 async function main() {
   initPages();
+  initContact(); // "Get in touch" opens the contact card
+  initCopyButtons();
   initGreeting(); // ?for=<company> links
   initAnalytics(); // PostHog page views and clicks, when the build set a token
   initAmbience(document.getElementById('sound-toggle'), document.getElementById('volume'));
