@@ -307,7 +307,7 @@ body.panel-open .hero .cta { pointer-events: none; }
 .panel-body .lede { font-size: 1.1rem; color: var(--ink); }
 .panel-body .meta { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
 
-/* "Copy email" (js/pages.js). Needs JavaScript, so hidden on the plain page copies. */
+/* "Copy email" (js/contact.js). */
 .copy-button {
   padding: 0.15rem 0.7rem;
   border: 1px solid var(--glass-edge);
@@ -318,7 +318,6 @@ body.panel-open .hero .cta { pointer-events: none; }
   cursor: pointer;
 }
 .copy-button:hover { color: var(--ink); border-color: var(--accent); }
-.static-page .copy-button { display: none; }
 
 /* "Get in touch" card (js/contact.js): a native popover, centred on screen. */
 .contact-card {

@@ -144,7 +144,10 @@
 
   <!-- "Get in touch" opens this card (js/contact.js), so visitors without a
        mail app (webmail on a work laptop, say) can still copy the address.
-       Browsers without popover support follow the mailto: link instead. -->
+       Browsers without popover support follow the mailto: link instead.
+       scripts/build-pages.py copies it, between these markers, into the
+       plain pages too. -->
+  <!-- contact-card -->
   <div id="contact-card" class="contact-card" popover role="dialog" aria-labelledby="contact-card-title">
     <button class="close" type="button" popovertarget="contact-card" popovertargetaction="hide" aria-label="Close">&times;</button>
     <h2 id="contact-card-title">Get in touch</h2>
@@ -156,9 +159,10 @@
     </div>
     <p class="contact-more">
       Or find me on <a href="https://www.linkedin.com/in/ben-germany/" rel="noopener">LinkedIn</a>,
-      or download my <a href="resume/Benjamin-Germany-Resume.pdf" download>résumé (PDF)</a>.
+      or download my <a href="/resume/Benjamin-Germany-Resume.pdf" download>résumé (PDF)</a>.
     </p>
   </div>
+  <!-- /contact-card -->
 
   <!-- White screen that fades away once the landscape is rendered. -->
   <div id="fade" aria-hidden="true"><p class="message"></p></div>
