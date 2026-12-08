@@ -133,6 +133,12 @@ def contact_card():
     return found.group(1) if found else ""
 
 
+def page_image(name):
+    """The page's own preview picture (scripts/og-images.py), if it was made."""
+    image = f"/img/og/pages/{name}.jpg"
+    return image if (STATIC / image.lstrip("/")).is_file() else "/img/og.jpg"
+
+
 def post_image(post):
     """The post's own preview picture (scripts/og-images.py), if it was made."""
     image = f"/img/og/{post['subject']}/{post['slug']}.jpg"
@@ -199,7 +205,8 @@ def render(name, title, fragment, generated, titles):
     # Cloudflare's markers don't nest: drop the fragment's own.
     body = re.sub(r"<!--/?email_off-->(<!--[^>]*-->)?\n?", "", body)
     return shell(title=title, description=describe(fragment, title), path=f"/{name}/",
-                 body=body, current=name, interactive=f"#/{name}", titles=titles)
+                 body=body, current=name, interactive=f"#/{name}", titles=titles,
+                 og_image=page_image(name))
 
 
 def format_date(iso):
@@ -298,7 +305,8 @@ def build_blog(blog_dir, titles):
 <p><a href="{CONTENT}/feeds/all.xml">RSS feed</a></p>"""
     (out_root / "index.html").write_text(
         shell(title="Blog", description="Writing by Ben Germany on software, technology and more.", path="/blog/",
-              body=body, current="blog", interactive="#/blog", titles=titles), encoding="utf-8")
+              body=body, current="blog", interactive="#/blog", titles=titles,
+              og_image=page_image("blog")), encoding="utf-8")
     newest = max((date for _, date in paths), default=None)
     return [("/blog/", newest)] + paths
 
