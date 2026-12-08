@@ -54,8 +54,13 @@ def wrap(draw, text, face, width):
     lines, line = [], ""
     for word in text.split():
         trial = f"{line} {word}".strip()
-        if draw.textlength(trial, font=face) <= width or not line:
+        if draw.textlength(trial, font=face) <= width:
             line = trial
+        elif not line:
+            # A single word wider than the picture (a long identifier): cut it.
+            while word and draw.textlength(word + "…", font=face) > width:
+                word = word[:-1]
+            line = word + "…"
         else:
             lines.append(line)
             line = word
@@ -73,9 +78,10 @@ def tracked(draw, xy, text, face, fill, spacing):
 
 
 def picture(title, subject):
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageOps
 
-    image = Image.open(BACKGROUND).convert("RGB").resize(SIZE)
+    # Cropped (not stretched) to 1200x630, whatever the background's shape.
+    image = ImageOps.fit(Image.open(BACKGROUND).convert("RGB"), SIZE)
     # Darken towards the bottom, where the text goes, so it reads on grass.
     shade = Image.new("L", SIZE)
     shade_draw = ImageDraw.Draw(shade)
@@ -94,7 +100,10 @@ def picture(title, subject):
             break
     else:
         lines = lines[:3]
-        lines[-1] = lines[-1].rstrip(".,;:") + "…"
+        last = lines[-1].rstrip(".,;:")
+        while draw.textlength(last + "…", font=face) > width and " " in last:
+            last = last.rsplit(" ", 1)[0].rstrip(".,;:")
+        lines[-1] = last + "…"
     line_height = int(size * 1.18)
 
     footer = font(SANS, 24)
