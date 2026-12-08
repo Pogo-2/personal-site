@@ -1,6 +1,6 @@
 +++
 # TEMPLATE: see content/philosophy/ for how posts work.
-title = "A current events post"
+title = "A random thought or question"
 date = 2026-12-02
 summary = "Shown in the list and feeds."
 draft = true
