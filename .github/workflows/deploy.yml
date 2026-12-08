@@ -8,7 +8,8 @@
 #   LIGHTSAIL_SERVICE_NAME  set once the service exists; until then images are
 #                           pushed but nothing is deployed
 # Optional repository secret (Settings > Secrets and variables > Actions > Secrets):
-#   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog
+#   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog, and turn on the
+#                           site's web analytics (js/analytics.js)
 name: Deploy
 
 on:
@@ -103,6 +104,7 @@ jobs:
           push: true
           build-args: |
             SERVER_IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.SERVER_REPOSITORY }}:latest
+            POSTHOG_PROJECT_TOKEN=${{ secrets.POSTHOG_PROJECT_TOKEN }}
           tags: |
             ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:${{ github.sha }}
             ${{ steps.ecr.outputs.registry }}/${{ env.SITE_REPOSITORY }}:latest
