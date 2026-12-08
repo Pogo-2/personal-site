@@ -32,7 +32,7 @@ How it's used:
 - [x] Contact: copy-email buttons on About and Resume, `mailto` with a subject, tagged per company by `?for=` (#42)
 - [ ] Draft technical blog posts (`draft = true`): ~~real-time terrain performance~~ (#13); a hand-rolled Rust HTTP server; LLM gateway with failover (needs Ben's details)
 - [x] CI: fmt, workspace tests, `scripts/check-site.py` (links, no phone numbers), PR template (#12)
-- [ ] Analytics on call-to-action clicks (resume download, contact)
+- [x] Analytics on call-to-action clicks: `contact_clicked`, `resume_downloaded`, `email_copied`, `profile_link_clicked` (#69)
 
 ## Ben's feedback (2026-12-07)
 
@@ -85,7 +85,7 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 - [x] `test-env.ps1` runs `build-pages.py`
 - [x] Copy-email button and `mailto` subject on every contact link
-- [ ] Lighthouse/axe run on the merged site; fix anything below 90
+- [x] axe (WCAG 2.1 AA + best practice) on the merged develop, 2026-12-07: no violations on the home screen, `#/about`, `#/experience`, `#/blog`, every plain page and the 404 page. Lighthouse needs Node (not installed); local timings instead: home first paint 1.0 s, plain pages under 0.1 s
 
 - [x] Plain, shareable blog post pages at `/blog/<subject>/<slug>/` (#50), RSS links to them (#52), and a "Share this post" link (#53)
 - [x] axe clean on every plain page, the blog pages and the 404 (#51)
