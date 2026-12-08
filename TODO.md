@@ -117,16 +117,16 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 - [x] Overnight PRs merged 2026-12-07 (personal-site #35, #41; rust_http_server #4; VoiceChat #1)
 - [ ] **Decide: rewrite personal-site history to purge Ben's phone number.** It was the example in a `scripts/check-site.py` comment from commit 31fb3ca (PR #12) until #56. The repo is public. A rewrite means force-pushing `main` and `develop`, and GitHub support can purge the cached PR #12 diff
+- [x] Releases #54 and #68 deployed (2026-12-08), with rust_http_server #7 and #8. Checked live: gzip, ETags, the styled 404 page (status 404), security headers, PDF and sitemap content types, and PostHog. Events reach PostHog (`/e/` returns 200); no cookies or localStorage; headless browsers are filtered out as bots
 - [ ] **Merge, in order:**
-  1. personal-site#54: release (shareable blog pages, RSS links, project-card updates, CSP, CI checks). This deploy also turns on PostHog logs, because the secret is set
-  2. rust_http_server#7: lands gzip and the 404 page, which were stranded on stacked branches. Then rust_http_server#8 (request logs: timing, client IP, user agent, referrer; decide whether to keep IPs). Then redeploy the site to pick up the new server image
-  3. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
-  4. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
+  1. rust_http_server#9 (`TRUSTED_PROXY_HOPS`), before or with the Cloudflare proxy below. Then redeploy the site
+  2. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
+  3. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
 - [ ] Publish the post-quantum post (`content/technology/2026-12-08-post-quantum-voice-chat.md`, set `draft = false`) now that VoiceChat#1 is in
 - [ ] VoiceChat: `futures` and `tracing-subscriber` are reported as unused dependencies of `voicechat-core`. Remove them?
 - [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
-- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
+- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above). `terraform plan -var cloudflare_proxied=true` is ready (2 DNS records, proxied false → true). It waits only on Ben confirming SSL/TLS → **Full (strict)** in Cloudflare; then apply, and set the repo variable `TRUSTED_PROXY_HOPS=2`
 
 - [x] Release #23 (develop → main) deployed 2026-12-07: all pages, `/about/` etc., the PDF, the sitemap and the security headers are live
 - [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)
