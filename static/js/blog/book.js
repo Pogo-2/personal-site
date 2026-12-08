@@ -59,7 +59,10 @@ export function showBook(route, bookHooks) {
     }
     goToEnd = false;
     index = firstOfView(index, target.pages);
-    hooks.setTitle(target.title);
+    // A subject (#/blog/technology) opens the contents at its chapter: title
+    // the tab after it, as the normal view does.
+    const chapter = route.subject && !route.slug && target.chapterNames?.[route.subject];
+    hooks.setTitle(chapter ? `${chapter} · Blog` : target.title);
 
     if (!opened) {
       state = { doc: target, index };
@@ -161,6 +164,7 @@ function contentsDoc(allSubjects, posts) {
     key: 'contents',
     order: 0,
     title: 'Blog',
+    chapterNames: Object.fromEntries(subjects.map((s) => [s.slug, s.name])),
     running: 'Contents',
     html: `
       <section class="bk-chapter bk-contents">
