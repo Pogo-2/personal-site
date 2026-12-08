@@ -220,6 +220,17 @@ def json_ld(data):
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
 
+def breadcrumbs(*trail):
+    """JSON-LD BreadcrumbList for (name, path) pairs, so search results can
+    show "bengermany.com › Blog › Technology" instead of a bare URL."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": f"{SITE}{path}"}
+                            for i, (name, path) in enumerate(trail, 1)],
+    }
+
+
 def build_blog(blog_dir, titles):
     """Plain pages for each published post and a list of them. Returns
     (URL path, last-modified date) for each, for the sitemap."""
@@ -285,6 +296,9 @@ def build_blog(blog_dir, titles):
         }
         head = (f'  <meta property="article:published_time" content="{html.escape(post["date"])}">\n'
                 f'  <script type="application/ld+json">{json_ld(ld)}</script>\n')
+        if subject.get("name"):
+            trail = breadcrumbs(("Blog", "/blog/"), (subject["name"], f"/blog/{post['subject']}/"), (post["title"], path))
+            head += f'  <script type="application/ld+json">{json_ld(trail)}</script>\n'
         out = STATIC / path.strip("/") / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(shell(title=post["title"], description=post["summary"], path=path, body=body,
@@ -320,7 +334,12 @@ def build_blog(blog_dir, titles):
         out.write_text(shell(title=f"{s['name']} · Blog",
                              description=s.get("description") or f"{s['name']} posts by {NAME}.",
                              path=path, body=body, current="blog", interactive=f"#/blog/{s['slug']}",
-                             titles=titles, og_image=page_image("blog")), encoding="utf-8")
+                             titles=titles, og_image=page_image("blog"),
+                             head_extra=(f'  <link rel="alternate" type="application/rss+xml" title="{NAME}: '
+                                         f'{html.escape(s["name"])}" href="{CONTENT}/feeds/{s["slug"]}.xml">\n'
+                                         f'  <script type="application/ld+json">'
+                                         f'{json_ld(breadcrumbs(("Blog", "/blog/"), (s["name"], path)))}</script>\n')),
+                      encoding="utf-8")
         subject_paths.append((path, max(p["date"] for p in chosen)))
 
     browse = ('<p class="subject-links">Browse by subject: '
