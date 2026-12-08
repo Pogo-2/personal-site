@@ -241,12 +241,13 @@ pub fn build(
     posts.sort_by(|a, b| b.0.date.cmp(&a.0.date).then(a.0.title.cmp(&b.0.title)));
     report.posts = posts.len();
 
-    write_output(out, &site, &subjects, &posts, &mut report).map_err(|e| vec![e])?;
+    write_output(out, base_url, &site, &subjects, &posts, &mut report).map_err(|e| vec![e])?;
     Ok(report)
 }
 
 fn write_output(
     out: &Path,
+    base_url: &str,
     site: &Site,
     subjects: &[Subject],
     posts: &[(PostMeta, String, PathBuf)],
@@ -287,9 +288,16 @@ fn write_output(
             &format!("subjects/{}/index.json", s.slug),
             &json(&serde_json::json!({ "subject": s, "posts": mine })),
         )?;
-        write(&format!("feeds/{}.xml", s.slug), &rss(site, Some(s), &mine))?;
+        let feed = format!("feeds/{}.xml", s.slug);
+        write(
+            &feed,
+            &rss(site, Some(s), &mine, &format!("{base_url}/{feed}")),
+        )?;
     }
-    write("feeds/all.xml", &rss(site, None, &all))?;
+    write(
+        "feeds/all.xml",
+        &rss(site, None, &all, &format!("{base_url}/feeds/all.xml")),
+    )?;
 
     for (meta, html, assets) in posts {
         write(&meta.path, &json(&PostFile { meta, html }))?;
@@ -573,13 +581,22 @@ fn truncate_words(text: &str, max: usize) -> String {
 
 // ---- RSS -------------------------------------------------------------------
 
-fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta]) -> String {
+/// An RSS 2.0 feed of `posts` (newest first). `self_url` is where the feed
+/// itself is served, for the `atom:link rel="self"` that feed readers and
+/// validators look for.
+fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta], self_url: &str) -> String {
     let link = site.link.trim_end_matches('/');
     let (title, description, page) = match subject {
         Some(s) => (
             format!("{} · {}", site.title, s.name),
             s.description.clone(),
-            format!("{link}/#/blog/{}", s.slug),
+            // The subject's plain page (scripts/build-pages.py) exists once it
+            // has posts; until then, the interactive one.
+            if posts.is_empty() {
+                format!("{link}/#/blog/{}", s.slug)
+            } else {
+                format!("{link}/blog/{}/", s.slug)
+            },
         ),
         None => (
             site.title.clone(),
@@ -588,7 +605,10 @@ fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta]) -> String {
         ),
     };
     let mut x = String::new();
-    x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n<channel>\n");
+    x.push_str(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n<channel>\n",
+    );
     let _ = writeln!(x, "  <title>{}</title>", xml_escape(&title));
     let _ = writeln!(x, "  <link>{}</link>", xml_escape(&page));
     let _ = writeln!(
@@ -597,6 +617,15 @@ fn rss(site: &Site, subject: Option<&Subject>, posts: &[&PostMeta]) -> String {
         xml_escape(&description)
     );
     let _ = writeln!(x, "  <language>en</language>");
+    let _ = writeln!(
+        x,
+        "  <atom:link href=\"{}\" rel=\"self\" type=\"application/rss+xml\"/>",
+        xml_escape(self_url)
+    );
+    // The newest post's date, so the feed only changes when its content does.
+    if let Some(newest) = posts.iter().map(|p| p.date.as_str()).max() {
+        let _ = writeln!(x, "  <lastBuildDate>{}</lastBuildDate>", rfc822(newest));
+    }
     for p in posts {
         // The plain page the site's image build makes for each post (see
         // scripts/build-pages.py): readable anywhere, with its own preview.
@@ -780,6 +809,11 @@ order = 2
             "<guid isPermaLink=\"false\">https://example.com/#/blog/philosophy/on-attention</guid>"
         ));
         assert!(feed.contains("<pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate>"));
+        assert!(feed.contains(
+            "<atom:link href=\"https://cdn.example.com/feeds/philosophy.xml\" rel=\"self\""
+        ));
+        assert!(feed.contains("<link>https://example.com/blog/philosophy/</link>"));
+        assert!(feed.contains("<lastBuildDate>Sat, 05 Dec 2026 00:00:00 +0000</lastBuildDate>"));
         assert!(
             !feed.contains("Meditations"),
             "a subject's feed only has its own posts"
