@@ -298,6 +298,13 @@ body.panel-open .hero .cta { pointer-events: none; }
   .panel { padding-top: 8rem; }
   .panel .close { top: 7.7rem; }
 }
+/* Wide screens: step the sound button off the open panel (36rem wide, on the
+   right), so it never covers page text. It sits at the panel's left edge,
+   over the landscape. (Narrower screens hide it while a page is open.) */
+@media (min-width: 52.01rem) {
+  body.panel-open .sound-control { right: calc(36rem + 1.2rem); }
+}
+.sound-control { transition: right 0.45s ease, opacity 0.3s, visibility 0.3s; }
 @media (max-width: 40rem) {
   .site-nav a { font-size: 0.72rem; letter-spacing: 0.1em; }
   .hero { right: 1.2rem; bottom: 4rem; }
