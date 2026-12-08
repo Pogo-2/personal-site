@@ -2,7 +2,7 @@
 :root {
   --ink: #f4f7f2;
   --ink-soft: #f4f7f2cc;
-  --ink-faint: #f4f7f299;
+  --ink-faint: #f4f7f2b8; /* 72%: at least 4.5:1 on the panel, even over fog */
   --accent: #cfe7a6;
   --glass: rgba(14, 26, 22, 0.68);
   --glass-edge: rgba(255, 255, 255, 0.14);
@@ -16,8 +16,14 @@ html, body {
   overflow: hidden;
   background: #fff;
   color: var(--ink);
-  font: 16px/1.6 var(--sans);
+  /* 100%, not 16px: respects a visitor's own default text size. Everything
+     else is in rem, so it all scales with this. */
+  font: 100%/1.6 var(--sans);
 }
+/* Big monitors: scale the whole interface up a step, so the text and panel
+   don't sit small in a corner of a 1440p or 4K screen. */
+@media (min-width: 1800px) { html { font-size: 112.5%; } }
+@media (min-width: 2300px) { html { font-size: 125%; } }
 
 /* 100dvh: the visible height on phones, excluding the browser's toolbars
    (100vh is the fallback for older browsers). */
@@ -62,8 +68,11 @@ body.no-scene {
     radial-gradient(120% 60% at 70% 38%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, #d6dad8 0%, #c8cfcb 34%, #9fb59a 50%, #4f8a46 62%, #2f6d2a 82%, #1f5420 100%);
 }
-body.no-scene #scene { visibility: hidden; }
-body.no-scene #fade { opacity: 0; pointer-events: none; }
+/* Hidden behind the painted background until it's ready; then it fades in
+   over it (after a slow load) rather than popping in. */
+body.no-scene #scene { opacity: 0; pointer-events: none; }
+#scene { transition: opacity 1.4s ease; }
+body.no-scene #fade { opacity: 0; pointer-events: none; transition-duration: 0.6s; }
 .scene-note {
   position: fixed;
   left: 50%; bottom: 0.9rem;
@@ -89,15 +98,22 @@ body.no-scene .menu-hint { display: none; }
   justify-content: space-between;
   gap: 1.5rem;
   padding: 1.4rem clamp(1.2rem, 4vw, 3rem);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 12px rgba(0, 0, 0, 0.35);
 }
-/* Darkens the bright sky behind the nav, so the links stay readable. */
+/* Darkens the bright sky behind the nav, so the links stay readable (at
+   least 4.5:1 against the palest fog). Eased, so it has no visible edge. */
 .site-header::before {
   content: '';
   position: absolute;
-  inset: 0 0 -2.5rem;
+  inset: 0 0 -3.5rem;
   z-index: -1;
-  background: linear-gradient(rgba(10, 22, 18, 0.38), rgba(10, 22, 18, 0));
+  background: linear-gradient(
+    rgba(10, 22, 18, 0.62) 0%,
+    rgba(10, 22, 18, 0.52) 35%,
+    rgba(10, 22, 18, 0.3) 60%,
+    rgba(10, 22, 18, 0.1) 82%,
+    rgba(10, 22, 18, 0) 100%
+  );
   pointer-events: none;
 }
 .site-name {
@@ -115,7 +131,7 @@ body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--ink-soft);
+  color: var(--ink);
   padding: 0.35rem 0;
   border-bottom: 1px solid transparent;
   transition: color 0.2s, border-color 0.2s, background 0.2s;
@@ -141,7 +157,10 @@ body.book-open .site-nav { opacity: 0; visibility: hidden; }
    only the site name stays clickable. */
 body.book-open .site-header { pointer-events: none; }
 body.book-open .site-name { pointer-events: auto; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Text links get slightly rounded corners; buttons keep their own shape
+   (pills and circles), which the outline follows. */
+a:not(.button, .nav-button):focus-visible { border-radius: 2px; }
 
 /* ---------------------------------------------------------------- hero --- */
 .hero {
@@ -178,8 +197,17 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
+  /* A dark pill, so it stays readable where the fog meets the grass. */
+  padding: 0.35rem 0.8rem 0.35rem 0.65rem;
+  /* Not fully round: a long ?for= greeting wraps to two lines. */
+  border-radius: 1rem;
+  line-height: 1.45;
+  background: rgba(14, 26, 22, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .hero .dot {
+  flex: none;
   width: 0.5rem; height: 0.5rem;
   border-radius: 50%;
   background: #8fe388;
@@ -276,6 +304,13 @@ body.panel-open .hero .cta { pointer-events: none; }
   .panel { padding-top: 8rem; }
   .panel .close { top: 7.7rem; }
 }
+/* Wide screens: step the sound button off the open panel (36rem wide, on the
+   right), so it never covers page text. It sits at the panel's left edge,
+   over the landscape. (Narrower screens hide it while a page is open.) */
+@media (min-width: 52.01rem) {
+  body.panel-open .sound-control { right: calc(36rem + 1.2rem); }
+}
+.sound-control { transition: right 0.45s ease, opacity 0.3s, visibility 0.3s; }
 @media (max-width: 40rem) {
   .site-nav a { font-size: 0.72rem; letter-spacing: 0.1em; }
   .hero { right: 1.2rem; bottom: 4rem; }
@@ -294,7 +329,7 @@ body.panel-open .hero .cta { pointer-events: none; }
 .panel-body .lede { font-size: 1.1rem; color: var(--ink); }
 .panel-body .meta { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
 
-/* "Copy email" (js/pages.js). Needs JavaScript, so hidden on the plain page copies. */
+/* "Copy email" (js/contact.js). */
 .copy-button {
   padding: 0.15rem 0.7rem;
   border: 1px solid var(--glass-edge);
@@ -305,7 +340,58 @@ body.panel-open .hero .cta { pointer-events: none; }
   cursor: pointer;
 }
 .copy-button:hover { color: var(--ink); border-color: var(--accent); }
-.static-page .copy-button { display: none; }
+
+/* "Get in touch" card (js/contact.js): a native popover, centred on screen. */
+.contact-card {
+  box-sizing: border-box;
+  width: min(25rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.6rem 1.6rem 1.3rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: rgba(14, 26, 22, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-family: var(--sans);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+/* Browsers without the popover API (Safari before 17, Firefox before 125)
+   don't know the `popover` attribute, so nothing would hide the card. There,
+   "Get in touch" is a plain mailto: link (js/contact.js), so hide it for good. */
+@supports not selector(:popover-open) {
+  .contact-card { display: none; }
+}
+.contact-card::backdrop { background: rgba(6, 12, 10, 0.45); }
+.contact-card h2 { margin: 0 2.5rem 0.5rem 0; font: 400 1.5rem/1.2 var(--serif); }
+.contact-card p { margin: 0 0 0.9rem; color: var(--ink-soft); line-height: 1.5; }
+.contact-card .contact-email {
+  margin: 1rem 0 0.2rem;
+  font-size: 1.1rem;
+  color: var(--ink);
+  user-select: all; /* one click selects the whole address */
+  overflow-wrap: anywhere;
+}
+.contact-card .cta { margin: 0.6rem 0 1.1rem; }
+.contact-card .contact-more { margin: 0; font-size: 0.9rem; }
+.contact-card .contact-more a { color: var(--accent); text-underline-offset: 3px; }
+.contact-card .close {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  width: 2.4rem; height: 2.4rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.contact-card .close:hover { background: rgba(255, 255, 255, 0.08); }
+@media (prefers-reduced-motion: no-preference) {
+  .contact-card:popover-open { animation: card-in 0.22s ease-out; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.98); } }
+}
 
 /* Resume page. */
 .glance { padding-left: 1.2rem; }
@@ -361,8 +447,8 @@ ul.cards { list-style: none; padding: 0; }
   font: 0.78rem/1 var(--sans);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--ink-faint);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  color: var(--ink-soft);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 10px rgba(0, 0, 0, 0.45);
   pointer-events: none;
   animation: hint-breathe 3.2s ease-in-out infinite;
 }
@@ -467,7 +553,7 @@ body.menu-open, body.menu-open #scene { cursor: grabbing; }
   cursor: pointer;
 }
 .sound-toggle:hover { background: rgba(14, 26, 22, 0.55); }
-.sound-toggle svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sound-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sound-toggle .speaker { fill: currentColor; stroke: none; }
 .sound-toggle .cross { display: none; }
 .sound-toggle.off { color: var(--ink-faint); }
@@ -618,6 +704,23 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body hr { border: 0; border-top: 1px solid var(--glass-edge); margin: 2rem 0; }
 .post-body .footnote-definition { font-size: 0.88rem; }
 
+/* Under "Random thoughts & questions" posts: an invitation to reply. */
+.reply-prompt { margin: 2rem 0 0; font: italic 1.05rem/1.5 var(--serif); color: var(--ink); }
+.reply-prompt a { color: var(--accent); }
+
+/* After each post (js/blog/standard.js, scripts/build-pages.py). */
+.author-box {
+  margin: 2.4rem 0 0;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--glass-edge);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--sans);
+}
+.author-box p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+.author-box strong { color: var(--ink); font-weight: 600; }
+.author-box .cta { margin-top: 0.9rem; }
 .share-line { margin: 2rem 0 0; font: 0.85rem/1.5 var(--sans); color: var(--ink-faint); overflow-wrap: anywhere; }
 .share-line a { color: var(--accent); }
 .post-nav { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--glass-edge); }

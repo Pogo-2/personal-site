@@ -7,6 +7,23 @@ import {
   loadSubjects, loadIndex, loadPost, feedUrl, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects,
 } from './data.js';
 
+/** After each post: who wrote it, and a way to hire Ben (readers often
+ *  arrive from a shared link, knowing nothing else about the site). The
+ *  plain post pages have the same box (scripts/build-pages.py). */
+const AUTHOR_BOX = `<aside class="author-box" aria-label="About the author">
+      <p>I'm <strong>Ben Germany</strong>, a senior backend engineer in Dallas, available for contract work.</p>
+      <div class="cta">
+        <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+        <a class="button" href="#/experience">See my experience</a>
+      </div>
+    </aside>`;
+
+/** Posts in this subject are open questions: invite answers (the link opens
+ *  the contact card, js/contact.js). Same text in scripts/build-pages.py. */
+const REPLY_SUBJECT = 'random-thoughts';
+const replyPrompt = (post) => `<p class="reply-prompt">Have an answer, or a better question?
+      <a href="mailto:germanyben64@gmail.com?subject=${esc(encodeURIComponent(`Re: ${post.title}`))}" data-contact>Email me</a>. I'd like to hear it.</p>`;
+
 const BOOK_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
 /**
@@ -145,9 +162,13 @@ function renderPost(body, post, subject, allPosts, hooks) {
     <div class="post-body"></div>
     ${post.draft ? '' : /* the plain copy of this post (scripts/build-pages.py), which previews properly when shared */
       `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}
+    ${post.subject === REPLY_SUBJECT ? replyPrompt(post) : ''}
+    ${AUTHOR_BOX}
     ${newer || older ? `<nav class="post-nav" aria-label="More in ${esc(subject?.name || 'this subject')}">${link(newer, 'Newer')}${link(older, 'Older')}</nav>` : ''}`;
   // The publisher has already rendered the Markdown and escaped any raw HTML.
   article.querySelector('.post-body').innerHTML = post.html;
+  // Code blocks scroll sideways: make them focusable so keyboard users can scroll them too.
+  article.querySelectorAll('.post-body pre').forEach((pre) => { pre.tabIndex = 0; });
   // In-post anchors (footnotes) scroll within the post instead of changing the route.
   article.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');

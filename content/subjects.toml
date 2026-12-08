@@ -6,7 +6,7 @@
 [site]
 title = "Ben Germany"
 link = "https://bengermany.com"
-description = "Writing on philosophy, current events, technology and books."
+description = "Writing on philosophy, technology and books, plus random thoughts and questions."
 
 [[subject]]
 slug = "philosophy"
@@ -16,9 +16,9 @@ color = "#c9a6e7"
 order = 1
 
 [[subject]]
-slug = "current-events"
-name = "Current events"
-description = "Thoughts on what's happening in the world."
+slug = "random-thoughts"
+name = "Random thoughts & questions"
+description = "Half-formed ideas, and questions I don't have answers to yet."
 color = "#e7c6a6"
 order = 2
 

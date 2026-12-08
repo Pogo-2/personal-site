@@ -12,6 +12,7 @@
 // a copy of the post laid out in columns and shifted to show its page.
 
 import { loadSubjects, loadIndex, loadPost, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects } from './data.js';
+import { siteName } from '../pages.js';
 
 const SINGLE_BELOW = 760; // px of viewport width: one page instead of a spread
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,7 +60,10 @@ export function showBook(route, bookHooks) {
     }
     goToEnd = false;
     index = firstOfView(index, target.pages);
-    hooks.setTitle(target.title);
+    // A subject (#/blog/technology) opens the contents at its chapter: title
+    // the tab after it, as the normal view does.
+    const chapter = route.subject && !route.slug && target.chapterNames?.[route.subject];
+    hooks.setTitle(chapter ? `${chapter} · Blog` : target.title);
 
     if (!opened) {
       state = { doc: target, index };
@@ -125,13 +129,15 @@ async function buildDoc(route) {
     running: subject?.name || 'Blog',
     color: safeColor(subject?.color),
     html: `
-      <header class="bk-post-head">
+      <div class="bk-post-head">
         <p class="bk-meta">${esc(subject?.name || '')} · <time datetime="${esc(post.date)}">${esc(formatDate(post.date))}</time>${post.draft ? ' · <span class="draft">Draft</span>' : ''}</p>
         <h1>${esc(post.title)}</h1>
         ${book}
-      </header>
+      </div>
       <div class="bk-body">${post.html}</div>
-      <p class="bk-end" aria-hidden="true">❦</p>${post.draft ? '' : `
+      <p class="bk-end" aria-hidden="true">❦</p>
+      <p class="bk-author">Written by Ben Germany, a senior backend engineer available for contract work.
+        <a href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry" data-contact>Get in touch</a></p>${post.draft ? '' : `
       <p class="bk-share">Share this post: <a href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}`,
   };
 }
@@ -159,6 +165,7 @@ function contentsDoc(allSubjects, posts) {
     key: 'contents',
     order: 0,
     title: 'Blog',
+    chapterNames: Object.fromEntries(subjects.map((s) => [s.slug, s.name])),
     running: 'Contents',
     html: `
       <section class="bk-chapter bk-contents">
@@ -453,7 +460,7 @@ function sheetHtml(cls) {
 }
 
 function create() {
-  const site = document.title.split(' · ').pop();
+  const site = siteName();
   const overlay = document.createElement('div');
   overlay.className = 'book-overlay';
   overlay.setAttribute('role', 'dialog');

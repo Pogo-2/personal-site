@@ -56,3 +56,5 @@ terraform.rc
 *~
 .DS_Store
 Thumbs.db
+# Post preview images, drawn at image build time (scripts/og-images.py).
+/static/img/og/

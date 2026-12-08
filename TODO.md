@@ -74,9 +74,7 @@ Recruiters often open links on their phones. So far the site has been checked on
   - Once merged: add "post-quantum" to the VoiceChat project card, and write a blog post about it.
 - [x] **Site: post-quantum TLS check** (checked 2026-12-07 with OpenSSL 3.5):
   - `content.bengermany.com` (CloudFront) **already negotiates `X25519MLKEM768`** over TLS 1.3. ✅
-  - `bengermany.com` (the Lightsail container service endpoint) negotiates only **TLS 1.2** (`ECDHE-RSA-AES128-GCM-SHA256`). A forced TLS 1.3 handshake fails, so there's no post-quantum key exchange, and scanners will flag the missing TLS 1.3.
-  - **Fix (Ben, about 5 minutes, no code):** in Cloudflare set **SSL/TLS → Full (strict)**, then set `cloudflare_proxied = true` in `infra/terraform.tfvars` and `terraform apply`. Cloudflare's edge then serves TLS 1.3 with hybrid post-quantum key exchange, plus caching. The steps are already in README → Custom domain.
-  - After that, re-check: `openssl s_client -connect bengermany.com:443 -groups X25519MLKEM768 </dev/null | grep "Negotiated TLS1.3 group"`.
+  - `bengermany.com` offered only **TLS 1.2** straight from the Lightsail endpoint. Since 2026-12-08 it goes through Cloudflare's proxy and **negotiates `X25519MLKEM768` over TLS 1.3**. ✅
 
 ## Next up
 
@@ -90,6 +88,31 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] Plain, shareable blog post pages at `/blog/<subject>/<slug>/` (#50), RSS links to them (#52), and a "Share this post" link (#53)
 - [x] axe clean on every plain page, the blog pages and the 404 (#51)
 - [x] Strict CSP on the plain pages (no scripts)
+
+## Customer experience (overnight 2026-12-08)
+
+All merged into `develop`; deployed by release #84 (#77–#101).
+
+- [x] Blog: "Current events" became "Random thoughts & questions" (#77), and those posts end with an invitation to reply (#90)
+- [x] Text over the fog meets 4.5:1: nav, availability line, menu hint, panel dates (#78); the pill wraps for long `?for=` greetings (#86)
+- [x] "Get in touch" opens a contact card (copy email, open mail app, LinkedIn, résumé) instead of a bare `mailto:` (#79), on the plain pages too (#80)
+- [x] Phones show the text at once and fade the landscape in: readable at ~2.0 s instead of ~4.5 s on an emulated mid-range phone (#81)
+- [x] Author box after every post; book-view landmark, contrast and code-block keyboard fixes (#82)
+- [x] Cloudflare's email obfuscation was hiding the address as "[email protected]" (#83)
+- [x] Versioned script and stylesheet URLs, so a CDN browser cache can't mix old scripts with new pages (#87)
+- [x] Focus ring follows round buttons (#88)
+- [x] Each post gets its own social preview image (#89)
+- [x] Pages get preview images too (#93); fixes from a code review of the release (#95)
+- [x] Plain subject pages `/blog/<subject>/` (#96), breadcrumb structured data (#97), subject tab titles in the book view (#98)
+- [x] RSS: self link, `lastBuildDate`, subject feeds link their page (#100)
+- [x] Résumé favicon 404 (#92); sound button no longer covers panel text on laptops (#94)
+- [x] Respect the visitor's text size; scale up on big monitors (#101)
+- [x] Checked with no changes needed: iPad portrait/landscape, 1366×768 and 1280×720 laptops, 320 px reflow (WCAG 1.4.10), reduced motion, keyboard focus, and a full regression of the release build
+- [ ] Ideas not started:
+  - testimonials (needs quotes);
+  - a "book a call" link (needs a calendar link from Ben);
+  - per-subject preview images for `/blog/<subject>/`;
+  - checks on real phones (see Mobile device compatibility)
 
 ## P2: later
 
@@ -115,18 +138,21 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Needs Ben
 
+- [ ] **Merge release #84 first thing.** Since the Cloudflare proxy went on, the live About page shows "[email protected]" (fixed by #83). An immediate alternative needs no deploy: Cloudflare → Scrape Shield → **Email Address Obfuscation: Off**
+
 - [x] Overnight PRs merged 2026-12-07 (personal-site #35, #41; rust_http_server #4; VoiceChat #1)
 - [ ] **Decide: rewrite personal-site history to purge Ben's phone number.** It was the example in a `scripts/check-site.py` comment from commit 31fb3ca (PR #12) until #56. The repo is public. A rewrite means force-pushing `main` and `develop`, and GitHub support can purge the cached PR #12 diff
+- [x] Releases #54 and #68 deployed (2026-12-08), with rust_http_server #7 and #8. Checked live: gzip, ETags, the styled 404 page (status 404), security headers, PDF and sitemap content types, and PostHog. Events reach PostHog (`/e/` returns 200); no cookies or localStorage; headless browsers are filtered out as bots
 - [ ] **Merge, in order:**
-  1. personal-site#54: release (shareable blog pages, RSS links, project-card updates, CSP, CI checks). This deploy also turns on PostHog logs, because the secret is set
-  2. rust_http_server#7: lands gzip and the 404 page, which were stranded on stacked branches. Then rust_http_server#8 (request logs: timing, client IP, user agent, referrer; decide whether to keep IPs). Then redeploy the site to pick up the new server image
-  3. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
-  4. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
+  1. ~~rust_http_server#9 and #10~~ merged 2026-12-08 (both on main, image published). They take effect when release #84 redeploys the site: visitor IPs in the logs (`TRUSTED_PROXY_HOPS=2`) and `www.bengermany.com` → 301 to `bengermany.com`. Also rust_http_server#11 (README link fix)
+  2. VoiceChat#3 (CI with fmt/clippy/test, plus a lint cleanup) and VoiceChat#2 (control-message size cap). They touch the same file; the second one needs a rebase
+  3. redfin_Neighborhood_browser#1 (README setup steps and requirements filename)
 - [ ] Publish the post-quantum post (`content/technology/2026-12-08-post-quantum-voice-chat.md`, set `draft = false`) now that VoiceChat#1 is in
 - [ ] VoiceChat: `futures` and `tracing-subscriber` are reported as unused dependencies of `voicechat-core`. Remove them?
 - [ ] Use `https://bengermany.com/?for=CompanyName` links in applications (#42)
 
-- [ ] Turn on the Cloudflare proxy for TLS 1.3 and post-quantum TLS on bengermany.com (see Post-quantum encryption above)
+- [x] Cloudflare proxy on (2026-12-08): `bengermany.com` now negotiates **TLS 1.3 with `X25519MLKEM768`** (checked with OpenSSL 3.5), the site, analytics and the landscape work through it, `terraform.tfvars` has `cloudflare_proxied = true`, and the repo variable `TRUSTED_PROXY_HOPS=2` is set
+- [ ] **Cloudflare: Caching > Configuration > Browser Cache TTL → "Respect Existing Headers".** It's currently overriding the server's `no-cache` with `max-age=14400` on JS, CSS and images, so after a deploy a returning visitor can get new HTML with up-to-4-hour-old scripts. The API token can't change zone settings
 
 - [x] Release #23 (develop → main) deployed 2026-12-07: all pages, `/about/` etc., the PDF, the sitemap and the security headers are live
 - [x] Availability and engagement wording confirmed by Ben (markers removed in #8 and #22)

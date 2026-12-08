@@ -12,6 +12,7 @@
 // to MENU_ITEMS in main.js (and the header nav in index.html).
 
 import { openBlog, closeBlog } from './blog/blog.js';
+import { contactCardOpen } from './contact.js';
 
 export const PAGES = {
   experience: 'Experience',
@@ -24,7 +25,10 @@ export const PAGES = {
 
 const listeners = [];
 const cache = new Map();
-let siteTitle = document.title;
+// The home view's title ("Ben Germany · Senior Backend Engineer"), and the
+// site name that page titles end with ("Experience · Ben Germany").
+let homeTitle = document.title;
+let siteTitle = homeTitle.split(' · ')[0];
 let current = null; // the page shown, or null on the home view
 let requestId = 0;
 let overlayOpen = false; // panel or book: the scene drops resolution behind it
@@ -53,8 +57,12 @@ export function navigate(name, ...rest) {
   }
 }
 
+/** The site's name, as page titles end with it ("Ben Germany"). */
+export const siteName = () => siteTitle;
+
 export function initPages() {
-  siteTitle = document.title;
+  homeTitle = document.title;
+  siteTitle = homeTitle.split(' · ')[0];
   const panel = document.getElementById('panel');
   const body = panel.querySelector('.panel-body');
   const navLinks = [...document.querySelectorAll('[data-page]')];
@@ -89,7 +97,7 @@ export function initPages() {
   }
 
   function setTitle(title) {
-    document.title = title ? `${title} · ${siteTitle}` : siteTitle;
+    document.title = title ? `${title} · ${siteTitle}` : homeTitle;
   }
 
   function setCurrent(name) {
@@ -131,6 +139,18 @@ export function initPages() {
     body.querySelector('h1')?.focus({ preventScroll: true });
   }
 
+  function showNotFound() {
+    const links = Object.entries(PAGES)
+      .map(([page, title]) => `<li><a href="#/${page}">${title}</a></li>`).join('');
+    body.innerHTML = `<h1 tabindex="-1">Page not found</h1>
+      <p class="lede">That link doesn't lead to a page on this site. Here's what there is:</p>
+      <ul class="contact-list">${links}</ul>`;
+    panel.scrollTop = 0;
+    setTitle('Page not found');
+    showPanel();
+    body.querySelector('h1')?.focus({ preventScroll: true });
+  }
+
   function route() {
     // #/name, optionally followed by /segments (only the blog uses them).
     const m = location.hash.match(/^#\/([a-z0-9-]+)((?:\/[a-z0-9-]+)*)\/?$/);
@@ -140,8 +160,14 @@ export function initPages() {
     if (!name || !(name in PAGES)) {
       requestId++;
       closeBlog();
-      hidePanel();
       setCurrent(null);
+      // A page link that leads nowhere (#/projets, an old link): say so,
+      // rather than silently showing the home view.
+      if (location.hash.startsWith('#/') && location.hash.length > 2) {
+        showNotFound();
+        return;
+      }
+      hidePanel();
       setTitle('');
       return;
     }
@@ -173,25 +199,10 @@ export function initPages() {
   window.addEventListener('resize', checkNav);
   document.fonts?.ready.then(checkNav);
 
-  // "Copy email" buttons (data-copy="text"): copy, and say so for a moment.
-  panel.addEventListener('click', async (e) => {
-    const button = e.target.closest('[data-copy]');
-    if (!button) return;
-    const label = button.dataset.label ?? button.textContent;
-    button.dataset.label = label;
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-      button.textContent = 'Copied ✓';
-    } catch {
-      button.textContent = button.dataset.copy; // no clipboard access: show it to copy by hand
-    }
-    clearTimeout(button.resetTimer);
-    button.resetTimer = setTimeout(() => { button.textContent = label; }, 1800);
-  });
-
   panel.querySelector('.close').addEventListener('click', () => navigate(''));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && current) navigate('');
+    // Escape closes the contact card first, if it's open (it closes itself).
+    if (e.key === 'Escape' && current && !contactCardOpen()) navigate('');
   });
   window.addEventListener('hashchange', route);
   route();

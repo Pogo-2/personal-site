@@ -1,5 +1,5 @@
 // PostHog web analytics: page views, clicks (autocapture), and named events
-// for the calls to action (contact, résumé download, copy email).
+// for the calls to action (contact card, email, résumé download, copy email).
 //
 // - Only runs when the page has a project token in
 //   <meta name="posthog-token" content="phc_...">. The image build fills it
@@ -11,6 +11,8 @@
 // - The interactive site's pages are hash routes (/#/experience), which web
 //   analytics would all count as "/". Each route is recorded as the matching
 //   plain page path (/experience/), so both versions of a page add up.
+
+import { contactCardSupported } from './contact.js';
 
 const API_HOST = 'https://us.i.posthog.com';
 const ASSET_HOST = 'https://us-assets.i.posthog.com';
@@ -43,6 +45,7 @@ export function initAnalytics() {
     capture_pageleave: true,
     autocapture: true,
     disable_session_recording: true,
+    disable_surveys: true, // not used; saves loading surveys.js
     respect_dnt: true,
   });
 
@@ -66,18 +69,25 @@ export function initAnalytics() {
   // The clicks that matter for hiring, as named events, so they can be
   // charted directly (autocapture records them too, but only as raw clicks).
   document.addEventListener('click', (e) => {
-    const name = ctaEvent(e.target);
+    const name = ctaEvent(e.target, e);
     if (name) window.posthog.capture(name, { $pathname: virtualPath() });
   }, { capture: true });
 }
 
 /** The named event for a click on a call to action, or null. */
-export function ctaEvent(target) {
+export function ctaEvent(target, click = {}) {
   const el = target?.closest?.('a, button');
   if (!el) return null;
   if (el.matches('[data-copy]')) return 'email_copied';
   const href = el.getAttribute('href') || '';
-  if (href.startsWith('mailto:')) return 'contact_clicked';
+  if (href.startsWith('mailto:')) {
+    // A "Get in touch" button opens the contact card (js/contact.js) instead.
+    // (Not for modified clicks: those follow the link, as in contact.js.)
+    const modified = click.ctrlKey || click.metaKey || click.shiftKey || click.altKey || (click.button ?? 0) !== 0;
+    const opensCard = el.matches('.button, [data-contact]') && !el.closest('#contact-card')
+      && document.getElementById('contact-card') && contactCardSupported() && !modified;
+    return opensCard ? 'contact_card_opened' : 'contact_clicked';
+  }
   if (/\.pdf($|[?#])/i.test(href)) return 'resume_downloaded';
   if (/linkedin\.com|github\.com/i.test(href)) return 'profile_link_clicked';
   return null;

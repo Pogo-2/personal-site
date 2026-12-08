@@ -28,6 +28,7 @@ import shutil
 import pathlib
 import re
 import sys
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
@@ -124,29 +125,66 @@ def nav_links(titles, current):
     return "\n".join(links)
 
 
-def shell(*, title, description, path, body, current, interactive, titles, og_type="website", head_extra=""):
+def contact_card():
+    """The "Get in touch" card from index.html (between its contact-card
+    markers), so the plain pages' buttons open the same card (js/contact.js)."""
+    page = read(STATIC / "index.html")
+    found = re.search(r"  <!-- contact-card -->\n(.*?)  <!-- /contact-card -->\n", page, re.S)
+    return found.group(1) if found else ""
+
+
+def snippet(text, limit=160):
+    """`text` cut at a word boundary to fit in `limit` characters, for the
+    meta description (search results show about 155-160). Link previews get
+    the full text (og:description)."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(".,;:")
+    return cut + "…"
+
+
+def page_image(name):
+    """The page's own preview picture (scripts/og-images.py), if it was made."""
+    image = f"/img/og/pages/{name}.jpg"
+    return image if (STATIC / image.lstrip("/")).is_file() else "/img/og.jpg"
+
+
+def post_image(post):
+    """The post's own preview picture (scripts/og-images.py), if it was made."""
+    image = f"/img/og/{post['subject']}/{post['slug']}.jpg"
+    return image if (STATIC / image.lstrip("/")).is_file() else "/img/og.jpg"
+
+
+def shell(*, title, description, path, body, current, interactive, titles, og_type="website", head_extra="",
+          og_image="/img/og.jpg"):
     """A complete plain page. `path` is its URL path (/about/), `interactive`
     the hash route of the same page in the interactive site."""
     canonical = f"{SITE}{path}"
     full_title = f"{title} · {NAME}"
     return f"""<!doctype html>
 <html lang="en">
+<!-- Cloudflare: don't rewrite email addresses (Scrape Shield's obfuscation) -->
+<!--email_off-->
 <head>
   {MARKER}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="{PLAIN_CSP}">
   <title>{html.escape(full_title)}</title>
-  <meta name="description" content="{html.escape(description)}">
+  <meta name="description" content="{html.escape(snippet(description))}">
   <link rel="canonical" href="{canonical}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="alternate" type="application/rss+xml" title="{NAME}" href="{CONTENT}/feeds/all.xml">
   <meta property="og:type" content="{og_type}">
   <meta property="og:site_name" content="{NAME}">
   <meta property="og:title" content="{html.escape(full_title)}">
   <meta property="og:description" content="{html.escape(description)}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{SITE}/img/og.jpg">
+  <meta property="og:image" content="{SITE}{og_image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{html.escape(title)}, by {NAME}">
   <meta name="twitter:card" content="summary_large_image">
 {head_extra}  <meta name="posthog-token" content="{html.escape(posthog_token())}">
   <script type="module" src="/js/analytics-boot.js"></script>
@@ -165,15 +203,20 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <footer class="static-footer">
     <a href="/{interactive}">Open the interactive version of this page</a>
   </footer>
-</body>
+{contact_card()}</body>
+<!--/email_off-->
 </html>
 """
 
 
 def render(name, title, fragment, generated, titles):
     body = fix_links(fragment, generated).replace(' tabindex="-1"', "")
+    # The whole plain page is already inside one email_off region (shell), and
+    # Cloudflare's markers don't nest: drop the fragment's own.
+    body = re.sub(r"<!--/?email_off-->(<!--[^>]*-->)?\n?", "", body)
     return shell(title=title, description=describe(fragment, title), path=f"/{name}/",
-                 body=body, current=name, interactive=f"#/{name}", titles=titles)
+                 body=body, current=name, interactive=f"#/{name}", titles=titles,
+                 og_image=page_image(name))
 
 
 def format_date(iso):
@@ -185,6 +228,17 @@ def format_date(iso):
 def json_ld(data):
     # Safe inside <script>: no "</script>" can appear.
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
+def breadcrumbs(*trail):
+    """JSON-LD BreadcrumbList for (name, path) pairs, so search results can
+    show "bengermany.com › Blog › Technology" instead of a bare URL."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": f"{SITE}{path}"}
+                            for i, (name, path) in enumerate(trail, 1)],
+    }
 
 
 def build_blog(blog_dir, titles):
@@ -213,16 +267,32 @@ def build_blog(blog_dir, titles):
         path = f"/blog/{post['subject']}/{post['slug']}/"
         meta = f'{format_date(post["date"])} · {post["reading_minutes"]} min read'
         if subject.get("name"):
-            meta += f' · {html.escape(subject["name"])}'
+            meta += f' · <a href="/blog/{post["subject"]}/">{html.escape(subject["name"])}</a>'
+        more_links = (f'<a href="/blog/{post["subject"]}/">More in {html.escape(subject["name"])}</a> · '
+                      if subject.get("name") else "") + '<a href="/blog/">All posts</a>'
+        # "Random thoughts & questions" posts invite answers (as in js/blog/standard.js).
+        reply_prompt = ('  <p class="reply-prompt">Have an answer, or a better question?\n'
+                        '    <a href="mailto:germanyben64@gmail.com?subject='
+                        + html.escape(urllib.parse.quote("Re: " + post["title"])) + '" data-contact>Email me</a>.'
+                        " I'd like to hear it.</p>\n") if post["subject"] == "random-thoughts" else ""
+        # Code blocks scroll sideways: focusable, so keyboard users can scroll them.
+        post_html = re.sub(r"<pre(?=[ >])", '<pre tabindex="0"', full["html"])
         body = f"""<article class="blog-post">
   <header class="post-head">
     <p class="meta"><time datetime="{html.escape(post['date'])}">{meta}</time></p>
     <h1>{html.escape(post['title'])}</h1>
   </header>
   <div class="post-body">
-{full['html']}
+{post_html}
   </div>
-  <p><a href="/blog/">More posts</a></p>
+{reply_prompt}  <aside class="author-box" aria-label="About the author">
+    <p>I'm <strong>Ben Germany</strong>, a senior backend engineer in Dallas, available for contract work.</p>
+    <div class="cta">
+      <a class="button primary" href="mailto:germanyben64@gmail.com?subject=Contract%20enquiry">Get in touch</a>
+      <a class="button" href="/experience/">See my experience</a>
+    </div>
+  </aside>
+  <p class="more-posts">{more_links}</p>
 </article>"""
         ld = {
             "@context": "https://schema.org",
@@ -236,30 +306,67 @@ def build_blog(blog_dir, titles):
         }
         head = (f'  <meta property="article:published_time" content="{html.escape(post["date"])}">\n'
                 f'  <script type="application/ld+json">{json_ld(ld)}</script>\n')
+        if subject.get("name"):
+            trail = breadcrumbs(("Blog", "/blog/"), (subject["name"], f"/blog/{post['subject']}/"), (post["title"], path))
+            head += f'  <script type="application/ld+json">{json_ld(trail)}</script>\n'
         out = STATIC / path.strip("/") / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(shell(title=post["title"], description=post["summary"], path=path, body=body,
                              current="blog", interactive=f"#/blog/{post['subject']}/{post['slug']}",
-                             titles=titles, og_type="article", head_extra=head), encoding="utf-8")
+                             titles=titles, og_type="article", head_extra=head,
+                             og_image=post_image(post)), encoding="utf-8")
         paths.append((path, post["date"]))
 
-    items = "\n".join(
-        f"""  <li class="card">
+    def post_list(chosen):
+        return "\n".join(
+            f"""  <li class="card">
     <h2><a href="/blog/{p['subject']}/{p['slug']}/">{html.escape(p['title'])}</a></h2>
     <p class="meta"><time datetime="{html.escape(p['date'])}">{format_date(p['date'])}</time> · {p['reading_minutes']} min read</p>
     <p>{html.escape(p['summary'])}</p>
-  </li>""" for p in posts) or "  <li>Nothing published yet.</li>"
+  </li>""" for p in chosen) or "  <li>Nothing published yet.</li>"
+
+    # A page per subject that has posts (/blog/technology/), like #/blog/technology.
+    listed = [s for s in sorted(subjects.values(), key=lambda s: s.get("order", 0))
+              if any(p["subject"] == s["slug"] for p in posts)]
+    subject_paths = []
+    for s in listed:
+        chosen = [p for p in posts if p["subject"] == s["slug"]]
+        path = f"/blog/{s['slug']}/"
+        body = f"""<p class="crumbs"><a href="/blog/">← Blog</a></p>
+<h1>{html.escape(s['name'])}</h1>
+<p class="lede">{html.escape(s.get('description', ''))}</p>
+<ul class="cards post-list">
+{post_list(chosen)}
+</ul>
+<p><a href="{CONTENT}/feeds/{s['slug']}.xml">RSS feed for {html.escape(s['name'])}</a></p>"""
+        out = STATIC / path.strip("/") / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(shell(title=f"{s['name']} · Blog",
+                             description=s.get("description") or f"{s['name']} posts by {NAME}.",
+                             path=path, body=body, current="blog", interactive=f"#/blog/{s['slug']}",
+                             titles=titles, og_image=page_image("blog"),
+                             head_extra=(f'  <link rel="alternate" type="application/rss+xml" title="{NAME}: '
+                                         f'{html.escape(s["name"])}" href="{CONTENT}/feeds/{s["slug"]}.xml">\n'
+                                         f'  <script type="application/ld+json">'
+                                         f'{json_ld(breadcrumbs(("Blog", "/blog/"), (s["name"], path)))}</script>\n')),
+                      encoding="utf-8")
+        subject_paths.append((path, max(p["date"] for p in chosen)))
+
+    browse = ('<p class="subject-links">Browse by subject: '
+              + " · ".join(f'<a href="/blog/{s["slug"]}/">{html.escape(s["name"])}</a>' for s in listed)
+              + "</p>\n") if len(listed) > 1 else ""
     body = f"""<h1>Blog</h1>
 <p class="lede">Writing on technology and other things I'm thinking about.</p>
-<ul class="cards post-list">
-{items}
+{browse}<ul class="cards post-list">
+{post_list(posts)}
 </ul>
 <p><a href="{CONTENT}/feeds/all.xml">RSS feed</a></p>"""
     (out_root / "index.html").write_text(
         shell(title="Blog", description="Writing by Ben Germany on software, technology and more.", path="/blog/",
-              body=body, current="blog", interactive="#/blog", titles=titles), encoding="utf-8")
+              body=body, current="blog", interactive="#/blog", titles=titles,
+              og_image=page_image("blog")), encoding="utf-8")
     newest = max((date for _, date in paths), default=None)
-    return [("/blog/", newest)] + paths
+    return [("/blog/", newest)] + subject_paths + paths
 
 
 def main():
