@@ -1,5 +1,5 @@
-// PostHog web analytics: page views, and clicks (autocapture) such as résumé
-// downloads and "Get in touch".
+// PostHog web analytics: page views, clicks (autocapture), and named events
+// for the calls to action (contact, résumé download, copy email).
 //
 // - Only runs when the page has a project token in
 //   <meta name="posthog-token" content="phc_...">. The image build fills it
@@ -62,4 +62,23 @@ export function initAnalytics() {
 
   pageview();
   window.addEventListener('hashchange', pageview);
+
+  // The clicks that matter for hiring, as named events, so they can be
+  // charted directly (autocapture records them too, but only as raw clicks).
+  document.addEventListener('click', (e) => {
+    const name = ctaEvent(e.target);
+    if (name) window.posthog.capture(name, { $pathname: virtualPath() });
+  }, { capture: true });
+}
+
+/** The named event for a click on a call to action, or null. */
+export function ctaEvent(target) {
+  const el = target?.closest?.('a, button');
+  if (!el) return null;
+  if (el.matches('[data-copy]')) return 'email_copied';
+  const href = el.getAttribute('href') || '';
+  if (href.startsWith('mailto:')) return 'contact_clicked';
+  if (/\.pdf($|[?#])/i.test(href)) return 'resume_downloaded';
+  if (/linkedin\.com|github\.com/i.test(href)) return 'profile_link_clicked';
+  return null;
 }
