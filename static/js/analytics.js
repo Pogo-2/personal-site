@@ -43,6 +43,7 @@ export function initAnalytics() {
     capture_pageleave: true,
     autocapture: true,
     disable_session_recording: true,
+    disable_surveys: true, // not used; saves loading surveys.js
     respect_dnt: true,
   });
 
