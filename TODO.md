@@ -89,6 +89,25 @@ Recruiters often open links on their phones. So far the site has been checked on
 - [x] axe clean on every plain page, the blog pages and the 404 (#51)
 - [x] Strict CSP on the plain pages (no scripts)
 
+## Customer experience (overnight 2026-12-08)
+
+All merged into `develop`; deployed by release #84.
+
+- [x] Blog: "Current events" became "Random thoughts & questions" (#77), and those posts end with an invitation to reply (#90)
+- [x] Text over the fog meets 4.5:1: nav, availability line, menu hint, panel dates (#78); the pill wraps for long `?for=` greetings (#86)
+- [x] "Get in touch" opens a contact card (copy email, open mail app, LinkedIn, résumé) instead of a bare `mailto:` (#79), on the plain pages too (#80)
+- [x] Phones show the text at once and fade the landscape in: readable at ~2.0 s instead of ~4.5 s on an emulated mid-range phone (#81)
+- [x] Author box after every post; book-view landmark, contrast and code-block keyboard fixes (#82)
+- [x] Cloudflare's email obfuscation was hiding the address as "[email protected]" (#83)
+- [x] Versioned script and stylesheet URLs, so a CDN browser cache can't mix old scripts with new pages (#87)
+- [x] Focus ring follows round buttons (#88)
+- [x] Each post gets its own social preview image (#89)
+- [ ] Ideas not started:
+  - testimonials (needs quotes);
+  - a "book a call" link (needs a calendar link from Ben);
+  - per-subject preview images for `/blog/<subject>/`;
+  - checks on real phones (see Mobile device compatibility)
+
 ## P2: later
 
 - [ ] Testimonials section (needs quotes)
