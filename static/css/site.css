@@ -2,7 +2,7 @@
 :root {
   --ink: #f4f7f2;
   --ink-soft: #f4f7f2cc;
-  --ink-faint: #f4f7f299;
+  --ink-faint: #f4f7f2b8; /* 72%: at least 4.5:1 on the panel, even over fog */
   --accent: #cfe7a6;
   --glass: rgba(14, 26, 22, 0.68);
   --glass-edge: rgba(255, 255, 255, 0.14);
@@ -89,15 +89,22 @@ body.no-scene .menu-hint { display: none; }
   justify-content: space-between;
   gap: 1.5rem;
   padding: 1.4rem clamp(1.2rem, 4vw, 3rem);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 12px rgba(0, 0, 0, 0.35);
 }
-/* Darkens the bright sky behind the nav, so the links stay readable. */
+/* Darkens the bright sky behind the nav, so the links stay readable (at
+   least 4.5:1 against the palest fog). Eased, so it has no visible edge. */
 .site-header::before {
   content: '';
   position: absolute;
-  inset: 0 0 -2.5rem;
+  inset: 0 0 -3.5rem;
   z-index: -1;
-  background: linear-gradient(rgba(10, 22, 18, 0.38), rgba(10, 22, 18, 0));
+  background: linear-gradient(
+    rgba(10, 22, 18, 0.62) 0%,
+    rgba(10, 22, 18, 0.52) 35%,
+    rgba(10, 22, 18, 0.3) 60%,
+    rgba(10, 22, 18, 0.1) 82%,
+    rgba(10, 22, 18, 0) 100%
+  );
   pointer-events: none;
 }
 .site-name {
@@ -115,7 +122,7 @@ body:not(.panel-open) .site-name { opacity: 0; visibility: hidden; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--ink-soft);
+  color: var(--ink);
   padding: 0.35rem 0;
   border-bottom: 1px solid transparent;
   transition: color 0.2s, border-color 0.2s, background 0.2s;
@@ -178,6 +185,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
+  /* A dark pill, so it stays readable where the fog meets the grass. */
+  padding: 0.35rem 0.8rem 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .hero .dot {
   width: 0.5rem; height: 0.5rem;
@@ -361,8 +374,8 @@ ul.cards { list-style: none; padding: 0; }
   font: 0.78rem/1 var(--sans);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--ink-faint);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  color: var(--ink-soft);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 10px rgba(0, 0, 0, 0.45);
   pointer-events: none;
   animation: hint-breathe 3.2s ease-in-out infinite;
 }
