@@ -57,6 +57,31 @@ export function navigate(name, ...rest) {
   }
 }
 
+/**
+ * Undo Cloudflare's email obfuscation in `root`. Cloudflare's proxy rewrites
+ * email addresses in HTML it serves (a "[email protected]" span, and a
+ * /cdn-cgi/l/email-protection#… link) and decodes them with a script that runs
+ * once at page load. The pages here are fetched later, so they'd stay
+ * scrambled, and its `email_off` markers aren't honoured in fragments. The
+ * encoding is a hex string whose first byte XORs the rest.
+ */
+export function restoreEmails(root) {
+  const decode = (hex) => {
+    const key = parseInt(hex.slice(0, 2), 16);
+    let out = '';
+    for (let i = 2; i < hex.length; i += 2) out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+    return out;
+  };
+  root.querySelectorAll('.__cf_email__[data-cfemail]').forEach((span) => {
+    span.replaceWith(document.createTextNode(decode(span.dataset.cfemail)));
+  });
+  root.querySelectorAll('a[href*="/cdn-cgi/l/email-protection#"]').forEach((a) => {
+    a.setAttribute('href', `mailto:${decode(a.getAttribute('href').split('#')[1])}`);
+  });
+  // The decoder script Cloudflare appends to the fragment doesn't run here.
+  root.querySelectorAll('script[src*="/cdn-cgi/"]').forEach((s) => s.remove());
+}
+
 /** The site's name, as page titles end with it ("Ben Germany"). */
 export const siteName = () => siteTitle;
 
@@ -133,6 +158,7 @@ export function initPages() {
     if (id !== requestId) return; // a newer navigation started meanwhile
 
     body.innerHTML = html;
+    restoreEmails(body);
     panel.scrollTop = 0;
     setTitle(PAGES[name]);
     showPanel();
