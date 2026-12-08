@@ -124,6 +124,14 @@ def nav_links(titles, current):
     return "\n".join(links)
 
 
+def contact_card():
+    """The "Get in touch" card from index.html (between its contact-card
+    markers), so the plain pages' buttons open the same card (js/contact.js)."""
+    page = read(STATIC / "index.html")
+    found = re.search(r"  <!-- contact-card -->\n(.*?)  <!-- /contact-card -->\n", page, re.S)
+    return found.group(1) if found else ""
+
+
 def shell(*, title, description, path, body, current, interactive, titles, og_type="website", head_extra=""):
     """A complete plain page. `path` is its URL path (/about/), `interactive`
     the hash route of the same page in the interactive site."""
@@ -165,7 +173,7 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <footer class="static-footer">
     <a href="/{interactive}">Open the interactive version of this page</a>
   </footer>
-</body>
+{contact_card()}</body>
 </html>
 """
 
