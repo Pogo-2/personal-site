@@ -29,10 +29,11 @@ export function initContact() {
   });
 
   // Delegated, so the buttons on pages loaded later (Experience, Projects,
-  // Hire me) open it too. Only the big "Get in touch" buttons: an email
-  // address written out as a link already shows what to copy.
+  // Hire me) open it too. Only the big "Get in touch" buttons (and links
+  // marked data-contact): an email address written out as a link already
+  // shows what to copy.
   document.addEventListener('click', (e) => {
-    const link = e.target.closest('a.button[href^="mailto:"]');
+    const link = e.target.closest('a.button[href^="mailto:"], a[data-contact]');
     if (!link || el.contains(link)) return;
     // Let modified clicks (open in new tab/window) do their usual thing.
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;

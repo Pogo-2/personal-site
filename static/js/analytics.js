@@ -82,7 +82,7 @@ export function ctaEvent(target) {
   const href = el.getAttribute('href') || '';
   if (href.startsWith('mailto:')) {
     // A "Get in touch" button opens the contact card (js/contact.js) instead.
-    const opensCard = el.matches('.button') && !el.closest('#contact-card')
+    const opensCard = el.matches('.button, [data-contact]') && !el.closest('#contact-card')
       && document.getElementById('contact-card') && contactCardSupported();
     return opensCard ? 'contact_card_opened' : 'contact_clicked';
   }
