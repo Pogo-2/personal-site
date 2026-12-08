@@ -11,6 +11,8 @@
 #                           Set to 2 when Cloudflare's proxy is on
 #                           (cloudflare_proxied in infra/), so the server logs
 #                           the visitor's address rather than Cloudflare's
+#   CANONICAL_HOST          optional, default bengermany.com. The server
+#                           redirects www.<this> to it (rust_http_server#10)
 # Optional repository secret (Settings > Secrets and variables > Actions > Secrets):
 #   POSTHOG_PROJECT_TOKEN   send the server's logs to PostHog, and turn on the
 #                           site's web analytics (js/analytics.js)
@@ -124,17 +126,20 @@ jobs:
           POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
           # Proxies in front of the server (see the variables list at the top).
           TRUSTED_PROXY_HOPS: ${{ vars.TRUSTED_PROXY_HOPS || '1' }}
+          # www.bengermany.com redirects here, so each page has one address.
+          CANONICAL_HOST: ${{ vars.CANONICAL_HOST || 'bengermany.com' }}
         run: |
           set -euo pipefail
 
           # The container: this commit's image, listening on 8080 (HTTP_ADDR in
           # the server image), plus server settings as environment variables.
           jq -n --arg image "$IMAGE" --arg service "$SERVICE" --arg token "$POSTHOG_PROJECT_TOKEN" \
-            --arg hops "$TRUSTED_PROXY_HOPS" '{
+            --arg hops "$TRUSTED_PROXY_HOPS" --arg host "$CANONICAL_HOST" '{
             site: {
               image: $image,
               ports: { "8080": "HTTP" },
-              environment: ({ RUST_LOG: "info", OTEL_SERVICE_NAME: $service, TRUSTED_PROXY_HOPS: $hops }
+              environment: ({ RUST_LOG: "info", OTEL_SERVICE_NAME: $service, TRUSTED_PROXY_HOPS: $hops,
+                               CANONICAL_HOST: $host }
                 + (if $token != "" then { POSTHOG_PROJECT_TOKEN: $token } else {} end))
             }
           }' > containers.json
