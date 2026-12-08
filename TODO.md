@@ -91,7 +91,7 @@ Recruiters often open links on their phones. So far the site has been checked on
 
 ## Customer experience (overnight 2026-12-08)
 
-All merged into `develop`; deployed by release #84.
+All merged into `develop`; deployed by release #84 (#77–#101).
 
 - [x] Blog: "Current events" became "Random thoughts & questions" (#77), and those posts end with an invitation to reply (#90)
 - [x] Text over the fog meets 4.5:1: nav, availability line, menu hint, panel dates (#78); the pill wraps for long `?for=` greetings (#86)
@@ -102,6 +102,12 @@ All merged into `develop`; deployed by release #84.
 - [x] Versioned script and stylesheet URLs, so a CDN browser cache can't mix old scripts with new pages (#87)
 - [x] Focus ring follows round buttons (#88)
 - [x] Each post gets its own social preview image (#89)
+- [x] Pages get preview images too (#93); fixes from a code review of the release (#95)
+- [x] Plain subject pages `/blog/<subject>/` (#96), breadcrumb structured data (#97), subject tab titles in the book view (#98)
+- [x] RSS: self link, `lastBuildDate`, subject feeds link their page (#100)
+- [x] Résumé favicon 404 (#92); sound button no longer covers panel text on laptops (#94)
+- [x] Respect the visitor's text size; scale up on big monitors (#101)
+- [x] Checked with no changes needed: iPad portrait/landscape, 1366×768 and 1280×720 laptops, 320 px reflow (WCAG 1.4.10), reduced motion, keyboard focus, and a full regression of the release build
 - [ ] Ideas not started:
   - testimonials (needs quotes);
   - a "book a call" link (needs a calendar link from Ben);
