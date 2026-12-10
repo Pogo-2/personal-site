@@ -161,7 +161,8 @@ function renderPost(body, post, subject, allPosts, hooks) {
     </header>
     <div class="post-body"></div>
     ${post.draft ? '' : /* the plain copy of this post (scripts/build-pages.py), which previews properly when shared */
-      `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}
+      `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a>
+        <button class="copy-button" type="button" aria-live="polite" data-share="https://bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/" data-title="${esc(post.title)}">Share</button></p>`}
     ${post.subject === REPLY_SUBJECT ? replyPrompt(post) : ''}
     ${AUTHOR_BOX}
     ${newer || older ? `<nav class="post-nav" aria-label="More in ${esc(subject?.name || 'this subject')}">${link(newer, 'Newer')}${link(older, 'Older')}</nav>` : ''}`;
