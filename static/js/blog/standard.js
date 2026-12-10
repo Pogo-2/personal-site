@@ -174,7 +174,18 @@ function renderPost(body, post, subject, allPosts, hooks) {
     const a = e.target.closest('a[href^="#"]');
     if (!a || a.getAttribute('href').startsWith('#/')) return;
     e.preventDefault();
-    document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // A heading's "#": also copy a link to that section of the plain post
+    // page (the hash here is the router's, so it can't hold a section).
+    if (a.classList.contains('heading-anchor') && !post.draft) {
+      const url = `${location.origin}/blog/${post.subject}/${post.slug}/#${encodeURIComponent(id)}`;
+      navigator.clipboard?.writeText(url).then(() => {
+        a.textContent = 'Link copied';
+        a.classList.add('copied');
+        setTimeout(() => { a.textContent = '#'; a.classList.remove('copied'); }, 1600);
+      }, () => {});
+    }
   });
   const toggle = bookToggle(hooks);
   toggle.classList.add('floating');

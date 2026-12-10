@@ -534,6 +534,7 @@ pub fn render_markdown(markdown: &str, asset_base: &str) -> Rendered {
             _ => {}
         })
         .collect();
+    let events = anchor_headings(events);
 
     let mut out = String::new();
     html::push_html(&mut out, events.into_iter());
@@ -541,6 +542,83 @@ pub fn render_markdown(markdown: &str, asset_base: &str) -> Rendered {
         html: out,
         words,
         first_paragraph,
+    }
+}
+
+/// Give every heading an `id` made from its text (unique within the post),
+/// and a small "#" link to it, so readers can link to one section. An id
+/// written in the Markdown (`## Title {#custom}`) is kept as is.
+fn anchor_headings(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
+    let mut used = HashSet::new();
+    let mut out = Vec::with_capacity(events.len());
+    let mut i = 0;
+    while i < events.len() {
+        if let Event::Start(Tag::Heading {
+            level,
+            id,
+            classes,
+            attrs,
+        }) = &events[i]
+        {
+            // The heading's text, up to its end tag.
+            let end = events[i..]
+                .iter()
+                .position(|e| matches!(e, Event::End(TagEnd::Heading(_))))
+                .map_or(events.len(), |n| i + n);
+            let text: String = events[i + 1..end]
+                .iter()
+                .filter_map(|e| match e {
+                    Event::Text(t) | Event::Code(t) => Some(t.as_ref()),
+                    _ => None,
+                })
+                .collect();
+            let base = id
+                .as_ref()
+                .map_or_else(|| heading_slug(&text), |s| s.to_string());
+            let mut slug = base.clone();
+            let mut n = 2;
+            while !used.insert(slug.clone()) {
+                slug = format!("{base}-{n}");
+                n += 1;
+            }
+            out.push(Event::Start(Tag::Heading {
+                level: *level,
+                id: Some(CowStr::from(slug.clone())),
+                classes: classes.clone(),
+                attrs: attrs.clone(),
+            }));
+            out.extend(events[i + 1..end].iter().cloned());
+            out.push(Event::InlineHtml(CowStr::from(format!(
+                r##" <a class="heading-anchor" href="#{slug}" aria-label="Link to this section">#</a>"##
+            ))));
+            i = end;
+            continue;
+        }
+        out.push(events[i].clone());
+        i += 1;
+    }
+    out
+}
+
+/// "Hardening: what “works” doesn’t cover" → "hardening-what-works-doesnt-cover".
+fn heading_slug(text: &str) -> String {
+    let mut slug = String::new();
+    for c in text.chars().flat_map(char::to_lowercase) {
+        if c.is_alphanumeric() {
+            slug.push(c);
+        } else if (c.is_whitespace() || matches!(c, '-' | '_' | '/'))
+            && !slug.is_empty()
+            && !slug.ends_with('-')
+        {
+            slug.push('-');
+        }
+        // Punctuation (quotes, colons, apostrophes) is dropped.
+    }
+    let slug = slug.trim_end_matches('-').to_string();
+    if slug.is_empty() {
+        "section".into()
+    } else {
+        slug
     }
 }
 
@@ -688,6 +766,47 @@ fn rfc822(date: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn headings_get_unique_ids_and_a_link() {
+        let r = render_markdown(
+            "## Hardening: what “works” doesn’t cover
+
+text
+
+## The `loop`
+
+## The loop
+",
+            "/a",
+        );
+        assert!(
+            r.html
+                .contains(r#"<h2 id="hardening-what-works-doesnt-cover">"#),
+            "{}",
+            r.html
+        );
+        assert!(r.html.contains(
+            r##"<a class="heading-anchor" href="#hardening-what-works-doesnt-cover" aria-label="Link to this section">#</a></h2>"##
+        ));
+        assert!(r.html.contains(r#"<h2 id="the-loop">"#));
+        assert!(r.html.contains(r#"<h2 id="the-loop-2">"#));
+        assert_eq!(
+            heading_slug("“Quotes” & 100% / ünïcode"),
+            "quotes-100-ünïcode"
+        );
+        assert_eq!(heading_slug("!!!"), "section");
+        // The "#" link isn't counted as a word.
+        assert_eq!(
+            render_markdown(
+                "## One two
+",
+                "/a"
+            )
+            .words,
+            2
+        );
+    }
 
     /// A fresh, empty temporary folder for one test.
     fn temp_dir(name: &str) -> PathBuf {
