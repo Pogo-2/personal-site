@@ -1,0 +1,6 @@
+# Security contact for bengermany.com and the projects linked from it
+# (rust_http_server, VoiceChat). Format: RFC 9116, https://securitytxt.org
+Contact: mailto:germanyben64@gmail.com
+Expires: 2027-11-30T00:00:00Z
+Preferred-Languages: en
+Canonical: https://bengermany.com/.well-known/security.txt
