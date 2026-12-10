@@ -708,6 +708,42 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .reply-prompt { margin: 2rem 0 0; font: italic 1.05rem/1.5 var(--serif); color: var(--ink); }
 .reply-prompt a { color: var(--accent); }
 
+/* Reading progress: a thin accent line that fills as you read a post. Pure CSS
+   (scroll-driven animations); browsers without them show nothing.
+   - In the panel: a sticky line pinned to the panel's bottom edge, tracking
+     the panel's own scroll.
+   - On the plain post pages: a fixed line along the top, tracking the page. */
+@supports (animation-timeline: scroll()) {
+  .panel:has(.blog-post)::after,
+  body.static-page .blog-post::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    animation: read-progress linear both;
+    pointer-events: none;
+  }
+  .panel:has(.blog-post)::after {
+    position: sticky;
+    /* Flush with the panel's bottom edge: undo its bottom and side padding
+       (3rem, and clamp(1.4rem, 4vw, 3rem) on the sides). */
+    bottom: -3rem;
+    margin: 1rem calc(-1 * clamp(1.4rem, 4vw, 3rem)) 0;
+    animation-timeline: scroll(nearest block);
+  }
+  body.static-page .blog-post::before {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 40;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes read-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel:has(.blog-post)::after, body.static-page .blog-post::before { display: none; }
+}
+
 /* After each post (js/blog/standard.js, scripts/build-pages.py). */
 .author-box {
   margin: 2.4rem 0 0;
