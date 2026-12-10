@@ -3,7 +3,7 @@ title = "Making my voice chat app quantum-safe"
 date = 2026-12-08
 summary = "My end-to-end encrypted voice chat sealed every call key with X25519. Here's why that's a problem for recordings made today, and how a hybrid X25519 + ML-KEM-768 key exchange fixes it without trusting the new algorithm on its own."
 tags = ["rust", "cryptography", "post-quantum", "security"]
-draft = true
+draft = false
 +++
 [VoiceChat](https://github.com/Pogo-2/VoiceChat) is a group voice app I built in
 Rust. The relay server forwards encrypted packets between participants and
