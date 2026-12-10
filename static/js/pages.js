@@ -13,6 +13,7 @@
 
 import { openBlog, closeBlog } from './blog/blog.js';
 import { contactCardOpen } from './contact.js';
+import { closest } from './suggest.js';
 
 export const PAGES = {
   experience: 'Experience',
@@ -165,10 +166,13 @@ export function initPages() {
     body.querySelector('h1')?.focus({ preventScroll: true });
   }
 
-  function showNotFound() {
+  function showNotFound(wanted) {
     const links = Object.entries(PAGES)
       .map(([page, title]) => `<li><a href="#/${page}">${title}</a></li>`).join('');
+    const guess = closest(wanted, Object.keys(PAGES));
+    const didYouMean = guess ? `<p class="suggestion">Did you mean <a href="#/${guess}">${PAGES[guess]}</a>?</p>` : '';
     body.innerHTML = `<h1 tabindex="-1">Page not found</h1>
+      ${didYouMean}
       <p class="lede">That link doesn't lead to a page on this site. Here's what there is:</p>
       <ul class="contact-list">${links}</ul>`;
     panel.scrollTop = 0;
@@ -190,7 +194,7 @@ export function initPages() {
       // A page link that leads nowhere (#/projets, an old link): say so,
       // rather than silently showing the home view.
       if (location.hash.startsWith('#/') && location.hash.length > 2) {
-        showNotFound();
+        showNotFound(location.hash.slice(2).split('/')[0]);
         return;
       }
       hidePanel();

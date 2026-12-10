@@ -6,10 +6,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://us-assets.i.posthog.com; connect-src https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://us-assets.i.posthog.com; connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- PostHog web analytics; the image build fills in the token. -->
   <meta name="posthog-token" content="">
   <script type="module" src="/js/analytics-boot.js"></script>
+  <script type="module" src="/js/not-found.js"></script>
   <title>Page not found · Ben Germany</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -33,6 +34,7 @@
   <main class="panel-body static-body">
     <h1>Page not found</h1>
     <p class="lede">That link doesn't go anywhere on this site, but you're in the right place.</p>
+    <p id="suggestion" class="suggestion" hidden></p>
     <p>
       I'm Ben Germany, a senior backend engineer in Dallas, available for
       contract work in Python, C#/.NET and Rust.
