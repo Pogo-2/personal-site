@@ -374,6 +374,7 @@ body.panel-open .hero .cta { pointer-events: none; }
 }
 .contact-card .cta { margin: 0.6rem 0 1.1rem; }
 .contact-card .contact-more { margin: 0; font-size: 0.9rem; }
+.contact-card .contact-more + .contact-more { margin-top: 0.4rem; }
 .contact-card .contact-more a { color: var(--accent); text-underline-offset: 3px; }
 .contact-card .close {
   position: absolute;
