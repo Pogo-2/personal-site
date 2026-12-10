@@ -6,13 +6,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' https://us-assets.i.posthog.com; connect-src https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' https://us-assets.i.posthog.com; connect-src https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- PostHog web analytics; the image build fills in the token. -->
   <meta name="posthog-token" content="">
   <script type="module" src="/js/analytics-boot.js"></script>
   <title>Ben Germany · Resume</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Resume of Ben Germany, Senior Backend Engineer: Python, C#/.NET, APIs, integrations and workflow automation.">
   <!-- The printable resume. Benjamin-Germany-Resume.pdf beside this file is
        printed from it: run scripts/build-resume.ps1 after editing.
