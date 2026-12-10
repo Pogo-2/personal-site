@@ -393,6 +393,10 @@ body.panel-open .hero .cta { pointer-events: none; }
   @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.98); } }
 }
 
+/* "Did you mean …?" on the 404 page and the not-found panel (js/suggest.js). */
+.suggestion { font-size: 1.1rem; color: var(--ink); }
+.suggestion a { color: var(--accent); font-weight: 600; }
+
 /* Resume page. */
 .glance { padding-left: 1.2rem; }
 .glance li { margin: 0.45rem 0; }
