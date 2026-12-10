@@ -49,20 +49,32 @@ export function initContact() {
 }
 
 /**
- * "Copy email" buttons (data-copy="text"), anywhere on the page: copy, and
- * say so for a moment. Without clipboard access, show the text to copy by hand.
+ * "Copy email" buttons (data-copy="text") and "Share" buttons
+ * (data-share="url"), anywhere on the page: copy (or share), and say so for a
+ * moment. Without clipboard access, show the text to copy by hand.
  */
 export function initCopyButtons() {
   document.addEventListener('click', async (e) => {
-    const button = e.target.closest('[data-copy]');
+    const button = e.target.closest('[data-copy], [data-share]');
     if (!button) return;
     const label = button.dataset.label ?? button.textContent;
     button.dataset.label = label;
+    const text = button.dataset.copy ?? button.dataset.share;
+    // "Share" buttons (data-share="url"): the device's share sheet where
+    // there is one (phones), otherwise copy the link.
+    if (button.dataset.share && navigator.share) {
+      try {
+        await navigator.share({ title: button.dataset.title || document.title, url: text });
+      } catch {
+        // Cancelled: nothing to do.
+      }
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-      button.textContent = 'Copied ✓';
+      await navigator.clipboard.writeText(text);
+      button.textContent = button.dataset.share ? 'Link copied ✓' : 'Copied ✓';
     } catch {
-      button.textContent = button.dataset.copy;
+      button.textContent = text; // no clipboard access: show it to copy by hand
     }
     clearTimeout(button.resetTimer);
     button.resetTimer = setTimeout(() => { button.textContent = label; }, 1800);

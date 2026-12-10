@@ -285,6 +285,7 @@ def build_blog(blog_dir, titles):
   <div class="post-body">
 {post_html}
   </div>
+  <p class="share-line"><button class="copy-button" type="button" aria-live="polite" data-share="{SITE}{path}" data-title="{html.escape(post['title'])}">Share this post</button></p>
 {reply_prompt}  <aside class="author-box" aria-label="About the author">
     <p>I'm <strong>Ben Germany</strong>, a senior backend engineer in Dallas, available for contract work.</p>
     <div class="cta">
