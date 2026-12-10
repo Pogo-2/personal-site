@@ -6,6 +6,7 @@
 import {
   loadSubjects, loadIndex, loadPost, feedUrl, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects,
 } from './data.js';
+import { addCopyButtons } from '../code-copy.js';
 
 /** After each post: who wrote it, and a way to hire Ben (readers often
  *  arrive from a shared link, knowing nothing else about the site). The
@@ -169,6 +170,7 @@ function renderPost(body, post, subject, allPosts, hooks) {
   article.querySelector('.post-body').innerHTML = post.html;
   // Code blocks scroll sideways: make them focusable so keyboard users can scroll them too.
   article.querySelectorAll('.post-body pre').forEach((pre) => { pre.tabIndex = 0; });
+  addCopyButtons(article);
   // In-post anchors (footnotes) scroll within the post instead of changing the route.
   article.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
