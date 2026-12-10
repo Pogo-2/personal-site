@@ -88,6 +88,23 @@ body.no-scene #fade { opacity: 0; pointer-events: none; transition-duration: 0.6
 body.no-scene .menu-hint { display: none; }
 .noscript-links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; pointer-events: auto; }
 
+/* "Skip to content": the first thing a keyboard user tabs to, so they don't
+   have to step through the nav on every page. Hidden until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 0.6rem; left: 0.6rem;
+  z-index: 200;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #10201a;
+  font: 600 0.9rem/1.2 var(--sans);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+#content:focus, #intro:focus { outline: none; }
+
 /* -------------------------------------------------------------- header --- */
 .site-header {
   position: fixed;
