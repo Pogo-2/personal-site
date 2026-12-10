@@ -805,3 +805,33 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
   .cta { margin-top: 0.8rem; }
   .site-header { padding-top: max(0.8rem, env(safe-area-inset-top)); }
 }
+
+/* ---------------------------------------------------------------- print --- */
+/* Printing a plain page (/experience/, /projects/, a blog post) gives a clean
+   black-on-white document: no dark background, nav, buttons or contact card,
+   and the address of each outside link written after it. */
+@media print {
+  @page { margin: 18mm 16mm; }
+  html, body, body.static-page {
+    height: auto; overflow: visible;
+    background: #fff !important;
+    color: #111;
+    font-size: 11pt;
+  }
+  .static-header, .static-footer, .cta, .page-cta, .share-line, .copy-button,
+  .more-posts, .crumbs, .contact-card, .reply-prompt, .post-nav, .subject-links,
+  .blog-post::before { display: none !important; }
+  .panel-body, .panel-body * { color: #111 !important; text-shadow: none !important; }
+  .panel-body code { background: #f1f1f1 !important; }
+  .panel-body a { color: #111 !important; text-decoration: underline; }
+  .panel-body a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: #444; }
+  .card, .author-box {
+    background: none !important;
+    border: 1px solid #bbb !important;
+    break-inside: avoid;
+  }
+  .tags li, .tag { background: none !important; border: 1px solid #999; color: #111 !important; }
+  .post-body pre { background: #f4f4f4 !important; color: #111; white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  .author-box p::after { content: " bengermany.com · germanyben64@gmail.com"; }
+}
