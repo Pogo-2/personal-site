@@ -36,6 +36,7 @@ uniform float uTime;
 uniform float uLogFar;
 uniform vec2 uRes;
 uniform float uExposure;
+uniform vec3 uTint; // white balance for the time of day (1, 1, 1 at midday)
 uniform float uMist;
 uniform float uOvercast; // 0 = sunny, 1 = fully overcast
 `;
@@ -239,7 +240,7 @@ vec3 aces(vec3 x) {
 }
 
 vec4 finalize(vec3 col) {
-  col = aces(col * uExposure);
+  col = aces(col * uExposure * uTint);
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(l), col, 1.1);
   vec2 q = gl_FragCoord.xy / uRes - 0.5;
