@@ -46,6 +46,8 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    # Normally about a minute; never let a hung step hold up a deploy for long.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
 
@@ -77,9 +79,12 @@ jobs:
           cargo run -q -p publisher -- content target/blog --base-url https://content.bengermany.com
           # Fonts and Pillow for the preview images: from apt, so it works with
           # the runner's externally managed Python (PEP 668).
+          # At most 2 minutes: if the Ubuntu mirror (or the runner's own
+          # background updates holding the apt lock) is slow, skip this check
+          # rather than hold up a deploy. The Docker build makes the real images.
           if ! dpkg -s fonts-dejavu-core python3-pil > /dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq fonts-dejavu-core python3-pil
+            timeout 120 sh -c 'sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core python3-pil' \
+              || echo "::warning::Couldn't install Pillow within 2 minutes; skipping the preview-image check"
           fi
           python3 scripts/og-images.py --blog target/blog
           python3 scripts/build-pages.py --blog target/blog

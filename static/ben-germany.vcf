@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Germany;Ben;;;
+FN:Ben Germany
+TITLE:Senior Backend Engineer
+EMAIL;TYPE=INTERNET,PREF:germanyben64@gmail.com
+URL;TYPE=WORK:https://bengermany.com
+X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/ben-germany/
+X-SOCIALPROFILE;TYPE=github:https://github.com/Pogo-2
+ADR;TYPE=WORK:;;;Dallas;TX;;United States
+NOTE:Senior backend engineer (Python\, C#/.NET\, Rust). Available for contract work. bengermany.com
+END:VCARD

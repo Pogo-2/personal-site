@@ -88,6 +88,23 @@ body.no-scene #fade { opacity: 0; pointer-events: none; transition-duration: 0.6
 body.no-scene .menu-hint { display: none; }
 .noscript-links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; pointer-events: auto; }
 
+/* "Skip to content": the first thing a keyboard user tabs to, so they don't
+   have to step through the nav on every page. Hidden until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 0.6rem; left: 0.6rem;
+  z-index: 200;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #10201a;
+  font: 600 0.9rem/1.2 var(--sans);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+#content:focus, #intro:focus { outline: none; }
+
 /* -------------------------------------------------------------- header --- */
 .site-header {
   position: fixed;
@@ -322,6 +339,55 @@ body.panel-open .hero .cta { pointer-events: none; }
 }
 
 /* ------------------------------------------------------- page content --- */
+/* -------------------------------------------------------- reading mode --- */
+/* The normal blog view (js/blog/blog.js sets body.reading): an ordinary,
+   calm reading page. The landscape is hidden and stops drawing
+   (js/main.js), the panel fills the window on a solid background, and the
+   text sits in one centred column at a comfortable size and measure. */
+body.reading {
+  background: linear-gradient(180deg, #1d3029 0%, #142820 30%, #0f1f19 100%) fixed;
+}
+body.reading #scene,
+body.reading #fade,
+body.reading .hero,
+body.reading .menu-hint,
+body.reading .sound-control { visibility: hidden; opacity: 0; pointer-events: none; }
+body.reading .site-header {
+  background: #13241e;
+  border-bottom: 1px solid var(--glass-edge);
+  text-shadow: none;
+}
+body.reading .site-header::before { display: none; }
+body.reading .panel {
+  width: 100vw;
+  background: transparent;
+  border-left: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+}
+body.reading .panel-body {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+/* The close button sits at the column's right edge, not the window's. */
+body.reading .panel .close { right: max(clamp(1.2rem, 4vw, 3rem), calc(50% - 21rem)); }
+/* Text: a little larger, more leading, and full-strength colour. */
+body.reading .post-body { font-size: 1.125rem; }
+body.reading .post-body { line-height: 1.75; }
+body.reading .post-body p,
+body.reading .post-body li { color: var(--ink); }
+body.reading .post-body h2 { margin-top: 2.6rem; }
+@media (min-width: 52.01rem) {
+  /* The nav keeps its usual layout instead of lining up with a side panel. */
+  body.reading.panel-open .site-nav {
+    width: auto;
+    margin-right: 0;
+    justify-content: flex-end;
+    column-gap: clamp(0.9rem, 2.2vw, 1.9rem);
+  }
+}
+
 .panel-body h1 { margin: 0 0 1.2rem; font: 400 2.2rem/1.15 var(--serif); outline: none; }
 .panel-body h2 { margin: 2rem 0 0.4rem; font: 400 1.35rem/1.3 var(--serif); }
 .panel-body p, .panel-body li { color: var(--ink-soft); }
@@ -374,6 +440,7 @@ body.panel-open .hero .cta { pointer-events: none; }
 }
 .contact-card .cta { margin: 0.6rem 0 1.1rem; }
 .contact-card .contact-more { margin: 0; font-size: 0.9rem; }
+.contact-card .contact-more + .contact-more { margin-top: 0.4rem; }
 .contact-card .contact-more a { color: var(--accent); text-underline-offset: 3px; }
 .contact-card .close {
   position: absolute;
@@ -392,6 +459,10 @@ body.panel-open .hero .cta { pointer-events: none; }
   .contact-card:popover-open { animation: card-in 0.22s ease-out; }
   @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.98); } }
 }
+
+/* "Did you mean …?" on the 404 page and the not-found panel (js/suggest.js). */
+.suggestion { font-size: 1.1rem; color: var(--ink); }
+.suggestion a { color: var(--accent); font-weight: 600; }
 
 /* Resume page. */
 .glance { padding-left: 1.2rem; }
@@ -689,6 +760,21 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body p, .post-body li { font: inherit; }
 .post-body h2 { margin: 2rem 0 0.5rem; font-size: 1.45rem; color: var(--ink); }
 .post-body h3 { margin: 1.6rem 0 0.4rem; font: 600 1.1rem/1.3 var(--sans); color: var(--ink); }
+/* The "#" after each heading (added by the publisher): a link to that
+   section. Faint until the heading is hovered or the link focused. */
+.post-body :is(h2, h3, h4) { scroll-margin-top: 5rem; }
+.heading-anchor {
+  margin-left: 0.35em;
+  color: var(--accent);
+  font: 400 0.85em var(--sans);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.post-body :is(h2, h3, h4):hover .heading-anchor, .heading-anchor:focus-visible, .heading-anchor.copied { opacity: 1; }
+.heading-anchor.copied { font-size: 0.6em; letter-spacing: 0.04em; white-space: nowrap; }
+@media (hover: none) { .heading-anchor { opacity: 0.6; } }
+@media print { .heading-anchor { display: none; } }
 .post-body blockquote {
   margin: 1.2rem 0;
   padding: 0.2rem 0 0.2rem 1rem;
@@ -698,6 +784,26 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 .post-body img { max-width: 100%; height: auto; border-radius: 6px; }
 .post-body code { font: 0.88em/1.4 ui-monospace, 'Cascadia Code', Consolas, monospace; background: rgba(255, 255, 255, 0.08); padding: 0.1em 0.3em; border-radius: 3px; }
 .post-body pre { overflow-x: auto; padding: 0.9rem 1rem; border-radius: 6px; background: rgba(0, 0, 0, 0.35); }
+.post-body pre { position: relative; }
+/* Copy button on code blocks (js/code-copy.js): shown on hover or focus, and
+   always on touch screens, where there's no hover. */
+.code-copy {
+  position: absolute;
+  top: 0.4rem; right: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: rgba(14, 26, 22, 0.85);
+  color: var(--ink-soft);
+  font: 0.75rem/1.6 var(--sans);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.post-body pre:hover .code-copy, .post-body pre:focus-within .code-copy, .code-copy:focus-visible { opacity: 1; }
+.code-copy:hover { color: var(--ink); border-color: var(--accent); }
+@media (hover: none) { .code-copy { opacity: 1; } }
+@media print { .code-copy { display: none; } }
 .post-body pre code { background: none; padding: 0; font-size: 0.85rem; }
 .post-body table { width: 100%; border-collapse: collapse; font: 0.9rem/1.4 var(--sans); }
 .post-body th, .post-body td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--glass-edge); text-align: left; }
@@ -707,6 +813,42 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
 /* Under "Random thoughts & questions" posts: an invitation to reply. */
 .reply-prompt { margin: 2rem 0 0; font: italic 1.05rem/1.5 var(--serif); color: var(--ink); }
 .reply-prompt a { color: var(--accent); }
+
+/* Reading progress: a thin accent line that fills as you read a post. Pure CSS
+   (scroll-driven animations); browsers without them show nothing.
+   - In the panel: a sticky line pinned to the panel's bottom edge, tracking
+     the panel's own scroll.
+   - On the plain post pages: a fixed line along the top, tracking the page. */
+@supports (animation-timeline: scroll()) {
+  .panel:has(.blog-post)::after,
+  body.static-page .blog-post::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    animation: read-progress linear both;
+    pointer-events: none;
+  }
+  .panel:has(.blog-post)::after {
+    position: sticky;
+    /* Flush with the panel's bottom edge: undo its bottom and side padding
+       (3rem, and clamp(1.4rem, 4vw, 3rem) on the sides). */
+    bottom: -3rem;
+    margin: 1rem calc(-1 * clamp(1.4rem, 4vw, 3rem)) 0;
+    animation-timeline: scroll(nearest block);
+  }
+  body.static-page .blog-post::before {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 40;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes read-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel:has(.blog-post)::after, body.static-page .blog-post::before { display: none; }
+}
 
 /* After each post (js/blog/standard.js, scripts/build-pages.py). */
 .author-box {
@@ -804,4 +946,34 @@ body.static-page .site-name { opacity: 1; visibility: visible; display: inline; 
   .hero .pitch { margin-top: 0.4rem; font-size: 0.92rem; line-height: 1.45; }
   .cta { margin-top: 0.8rem; }
   .site-header { padding-top: max(0.8rem, env(safe-area-inset-top)); }
+}
+
+/* ---------------------------------------------------------------- print --- */
+/* Printing a plain page (/experience/, /projects/, a blog post) gives a clean
+   black-on-white document: no dark background, nav, buttons or contact card,
+   and the address of each outside link written after it. */
+@media print {
+  @page { margin: 18mm 16mm; }
+  html, body, body.static-page {
+    height: auto; overflow: visible;
+    background: #fff !important;
+    color: #111;
+    font-size: 11pt;
+  }
+  .static-header, .static-footer, .cta, .page-cta, .share-line, .copy-button,
+  .more-posts, .crumbs, .contact-card, .reply-prompt, .post-nav, .subject-links,
+  .blog-post::before { display: none !important; }
+  .panel-body, .panel-body * { color: #111 !important; text-shadow: none !important; }
+  .panel-body code { background: #f1f1f1 !important; }
+  .panel-body a { color: #111 !important; text-decoration: underline; }
+  .panel-body a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: #444; }
+  .card, .author-box {
+    background: none !important;
+    border: 1px solid #bbb !important;
+    break-inside: avoid;
+  }
+  .tags li, .tag { background: none !important; border: 1px solid #999; color: #111 !important; }
+  .post-body pre { background: #f4f4f4 !important; color: #111; white-space: pre-wrap; }
+  h1, h2, h3 { break-after: avoid; }
+  .author-box p::after { content: " bengermany.com · germanyben64@gmail.com"; }
 }
