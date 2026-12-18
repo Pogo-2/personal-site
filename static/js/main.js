@@ -29,6 +29,41 @@ const WEATHER = (() => {
   return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1;
 })();
 const MIST = params.has('mist') ? Number(params.get('mist')) : 0.75;
+// The light follows the visitor's local time: warm at dawn and dusk, cool and
+// dim at night, neutral through the day. ?time=<hour 0-24> or
+// dawn | day | dusk | night overrides it (for screenshots).
+const NAMED_HOURS = { dawn: 6.6, day: 13, dusk: 18.6, night: 22 };
+const HOUR = (() => {
+  const t = params.get('time');
+  if (t in NAMED_HOURS) return NAMED_HOURS[t];
+  const n = Number(t);
+  if (t !== null && Number.isFinite(n)) return ((n % 24) + 24) % 24;
+  const now = new Date();
+  return now.getHours() + now.getMinutes() / 60;
+})();
+/** [r, g, b] tint and exposure factor for an hour of the day (0-24). */
+export function timeOfDayLight(hour) {
+  // Key moments, interpolated between (and wrapping round midnight).
+  const keys = [
+    [0, [0.78, 0.86, 1.1], 0.72], // night: moonlit blue, dimmer
+    [5.2, [0.78, 0.86, 1.1], 0.72],
+    [6.6, [1.14, 0.98, 0.82], 0.92], // dawn: warm and soft
+    [9, [1, 1, 1], 1],
+    [16.5, [1, 1, 1], 1], // day: as designed
+    [18.6, [1.16, 0.97, 0.8], 0.9], // dusk: golden
+    [20.2, [0.86, 0.88, 1.06], 0.8], // blue hour
+    [22, [0.78, 0.86, 1.1], 0.72],
+    [24, [0.78, 0.86, 1.1], 0.72],
+  ];
+  let i = 0;
+  while (hour > keys[i + 1][0]) i++;
+  const [h0, c0, e0] = keys[i];
+  const [h1, c1, e1] = keys[i + 1];
+  const f = (hour - h0) / (h1 - h0);
+  const s = f * f * (3 - 2 * f); // ease between moments
+  return { tint: c0.map((c, k) => c + (c1[k] - c) * s), exposure: e0 + (e1 - e0) * s };
+}
+const DAYLIGHT = timeOfDayLight(HOUR);
 // ?quality=low | medium | high overrides the setting picked for the GPU.
 const QUALITY_PARAM = params.get('quality');
 // ?fps=<n> sets the frame-rate cap (default 30). The camera moves so slowly
@@ -616,7 +651,8 @@ async function main() {
       uLogFar: logFar,
       uRes: [w, h],
       uMistRes: [targets.mistW, targets.mistH],
-      uExposure: 0.85 + 0.2 * WEATHER, // overcast light is dimmer
+      uExposure: (0.85 + 0.2 * WEATHER) * DAYLIGHT.exposure, // overcast light is dimmer
+      uTint: DAYLIGHT.tint,
       uOvercast: WEATHER,
       uMist: MIST,
       uShoreBounds: shoreBounds,

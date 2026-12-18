@@ -1,0 +1,14 @@
+{
+  "name": "Ben Germany · Senior Backend Engineer",
+  "short_name": "Ben Germany",
+  "description": "Senior backend engineer: APIs, integrations and workflow automation in Python, C#/.NET and Rust.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10201a",
+  "theme_color": "#10201a",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

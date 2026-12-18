@@ -6,6 +6,7 @@
 import {
   loadSubjects, loadIndex, loadPost, feedUrl, formatDate, esc, safeColor, stars, NotFoundError, listedSubjects,
 } from './data.js';
+import { addCopyButtons } from '../code-copy.js';
 
 /** After each post: who wrote it, and a way to hire Ben (readers often
  *  arrive from a shared link, knowing nothing else about the site). The
@@ -161,7 +162,8 @@ function renderPost(body, post, subject, allPosts, hooks) {
     </header>
     <div class="post-body"></div>
     ${post.draft ? '' : /* the plain copy of this post (scripts/build-pages.py), which previews properly when shared */
-      `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a></p>`}
+      `<p class="share-line">Share this post: <a class="share-link" href="/blog/${esc(post.subject)}/${esc(post.slug)}/">bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/</a>
+        <button class="copy-button" type="button" aria-live="polite" data-share="https://bengermany.com/blog/${esc(post.subject)}/${esc(post.slug)}/" data-title="${esc(post.title)}">Share</button></p>`}
     ${post.subject === REPLY_SUBJECT ? replyPrompt(post) : ''}
     ${AUTHOR_BOX}
     ${newer || older ? `<nav class="post-nav" aria-label="More in ${esc(subject?.name || 'this subject')}">${link(newer, 'Newer')}${link(older, 'Older')}</nav>` : ''}`;
@@ -169,12 +171,24 @@ function renderPost(body, post, subject, allPosts, hooks) {
   article.querySelector('.post-body').innerHTML = post.html;
   // Code blocks scroll sideways: make them focusable so keyboard users can scroll them too.
   article.querySelectorAll('.post-body pre').forEach((pre) => { pre.tabIndex = 0; });
+  addCopyButtons(article);
   // In-post anchors (footnotes) scroll within the post instead of changing the route.
   article.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a || a.getAttribute('href').startsWith('#/')) return;
     e.preventDefault();
-    document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // A heading's "#": also copy a link to that section of the plain post
+    // page (the hash here is the router's, so it can't hold a section).
+    if (a.classList.contains('heading-anchor') && !post.draft) {
+      const url = `${location.origin}/blog/${post.subject}/${post.slug}/#${encodeURIComponent(id)}`;
+      navigator.clipboard?.writeText(url).then(() => {
+        a.textContent = 'Link copied';
+        a.classList.add('copied');
+        setTimeout(() => { a.textContent = '#'; a.classList.remove('copied'); }, 1600);
+      }, () => {});
+    }
   });
   const toggle = bookToggle(hooks);
   toggle.classList.add('floating');

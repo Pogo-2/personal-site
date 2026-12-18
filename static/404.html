@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://us-assets.i.posthog.com; connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://us-assets.i.posthog.com; connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- PostHog web analytics; the image build fills in the token. -->
   <meta name="posthog-token" content="">
   <script type="module" src="/js/analytics-boot.js"></script>
@@ -15,11 +15,14 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#1b2e26">
   <link rel="stylesheet" href="/css/site.css">
 </head>
 <!-- Served by rust_http_server for any path that doesn't exist. Uses
      absolute links, since it can appear at any depth. -->
 <body class="static-page">
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="static-header">
     <a class="site-name" href="/">Ben Germany</a>
     <nav class="site-nav" aria-label="Pages">
@@ -31,7 +34,7 @@
       <a href="/resume/">Resume</a>
     </nav>
   </header>
-  <main class="panel-body static-body">
+  <main id="content" class="panel-body static-body" tabindex="-1">
     <h1>Page not found</h1>
     <p class="lede">That link doesn't go anywhere on this site, but you're in the right place.</p>
     <p id="suggestion" class="suggestion" hidden></p>

@@ -20,6 +20,7 @@
   <meta name="description" content="Ben Germany is a senior backend engineer in Dallas, Texas, available for contract work: Python, C#/.NET and Rust; APIs, integrations and workflow automation.">
   <link rel="canonical" href="https://bengermany.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="theme-color" content="#10201a">
 
@@ -72,6 +73,7 @@
   <link rel="modulepreload" href="js/contact.js">
   <link rel="modulepreload" href="js/blog/blog.js">
   <link rel="modulepreload" href="js/blog/standard.js">
+  <link rel="modulepreload" href="js/code-copy.js">
   <link rel="modulepreload" href="js/blog/data.js">
   <!-- Without JavaScript there's no landscape and no page panel: show the
        header and hero over a painted background, with links that work. -->
@@ -83,6 +85,7 @@
   </noscript>
 </head>
 <body>
+  <a class="skip-link" href="#intro">Skip to content</a>
   <noscript><div class="painted-bg" style="position: fixed; inset: 0"></div></noscript>
   <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -101,7 +104,7 @@
     </nav>
   </header>
 
-  <section class="hero ui" aria-labelledby="hero-name">
+  <section id="intro" class="hero ui" aria-labelledby="hero-name" tabindex="-1">
     <p class="availability"><span class="dot" aria-hidden="true"></span>Available for contract work</p>
     <h1 id="hero-name">Ben Germany</h1>
     <p class="role">Senior Backend Engineer</p>
@@ -164,6 +167,7 @@
       Or find me on <a href="https://www.linkedin.com/in/ben-germany/" rel="noopener">LinkedIn</a>,
       or download my <a href="/resume/Benjamin-Germany-Resume.pdf" download>résumé (PDF)</a>.
     </p>
+    <p class="contact-more"><a href="/ben-germany.vcf" download="Ben Germany.vcf">Save my contact details</a> (vCard, for your phone or address book).</p>
   </div>
   <!-- /contact-card -->
 
