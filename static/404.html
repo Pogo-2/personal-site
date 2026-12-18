@@ -19,6 +19,7 @@
 <!-- Served by rust_http_server for any path that doesn't exist. Uses
      absolute links, since it can appear at any depth. -->
 <body class="static-page">
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="static-header">
     <a class="site-name" href="/">Ben Germany</a>
     <nav class="site-nav" aria-label="Pages">
@@ -30,7 +31,7 @@
       <a href="/resume/">Resume</a>
     </nav>
   </header>
-  <main class="panel-body static-body">
+  <main id="content" class="panel-body static-body" tabindex="-1">
     <h1>Page not found</h1>
     <p class="lede">That link doesn't go anywhere on this site, but you're in the right place.</p>
     <p>

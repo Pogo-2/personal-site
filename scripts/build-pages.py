@@ -191,13 +191,14 @@ def shell(*, title, description, path, body, current, interactive, titles, og_ty
   <link rel="stylesheet" href="/css/site.css">
 </head>
 <body class="static-page">
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="static-header">
     <a class="site-name" href="/">{NAME}</a>
     <nav class="site-nav" aria-label="Pages">
 {nav_links(titles, current)}
     </nav>
   </header>
-  <main class="panel-body static-body">
+  <main id="content" class="panel-body static-body" tabindex="-1">
 {body}
   </main>
   <footer class="static-footer">
