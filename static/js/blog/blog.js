@@ -53,7 +53,7 @@ let ui = null;
 /**
  * Show a blog route.
  * @param {{subject?: string, slug?: string}} route
- * @param {object} pageUi  from pages.js: showPanel(), hidePanel(), setBookOpen(open), setTitle(t), reroute()
+ * @param {object} pageUi  from pages.js: showPanel(), hidePanel(), setBookOpen(open), setReading(on), setTitle(t), reroute()
  */
 export async function openBlog(route, pageUi) {
   ui = pageUi;
@@ -65,6 +65,7 @@ export async function openBlog(route, pageUi) {
       // Script and stylesheet together, so the book never shows unstyled.
       [bookModule] = await Promise.all([bookModule ?? import('./book.js'), loadBookCss()]);
       if (!isCurrent()) return;
+      ui.setReading(false);
       ui.hidePanel();
       bookModule.showBook(route, {
         setOpen: ui.setBookOpen,
@@ -80,6 +81,7 @@ export async function openBlog(route, pageUi) {
   }
 
   bookModule?.hideBook();
+  ui.setReading(true);
   const body = ui.showPanel();
   await renderStandard(body, route, { readAsBook: switchToBook, isCurrent, setTitle: ui.setTitle });
 }
@@ -88,6 +90,7 @@ export async function openBlog(route, pageUi) {
 export function closeBlog() {
   renderId++;
   bookModule?.hideBook();
+  ui?.setReading(false);
 }
 
 function switchToBook() {

@@ -140,6 +140,15 @@ export function initPages() {
       document.body.classList.toggle('book-open', open);
       update();
     },
+    // The normal blog view: a plain reading page, with the landscape hidden
+    // and paused (see css/site.css "reading mode" and js/main.js).
+    setReading(on) {
+      document.body.classList.toggle('reading', on);
+      // Landing straight on a post in this view: the scene isn't drawn, so
+      // don't wait for it. Show the page now; the landscape fades in later
+      // if the reader leaves the view.
+      if (on && !document.body.dataset.rendered) document.body.classList.add('no-scene', 'ready');
+    },
     reroute: () => route(),
   };
 
