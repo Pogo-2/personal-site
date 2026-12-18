@@ -353,7 +353,7 @@ body.reading .hero,
 body.reading .menu-hint,
 body.reading .sound-control { visibility: hidden; opacity: 0; pointer-events: none; }
 body.reading .site-header {
-  background: rgba(15, 31, 25, 0.96);
+  background: #13241e;
   border-bottom: 1px solid var(--glass-edge);
   text-shadow: none;
 }
