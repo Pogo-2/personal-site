@@ -607,6 +607,14 @@ async function main() {
   function frame(now) {
     requestAnimationFrame(frame);
 
+    // Reading mode (the normal blog view) hides the landscape: don't draw it,
+    // and redraw straight away when it comes back.
+    if (document.body.classList.contains('reading')) {
+      dirty = true;
+      lastDraw = -Infinity;
+      return;
+    }
+
     const w = Math.max(1, Math.round(canvas.clientWidth * scale));
     const h = Math.max(1, Math.round(canvas.clientHeight * scale));
     const resized = canvas.width !== w || canvas.height !== h;

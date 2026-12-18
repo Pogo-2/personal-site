@@ -339,6 +339,55 @@ body.panel-open .hero .cta { pointer-events: none; }
 }
 
 /* ------------------------------------------------------- page content --- */
+/* -------------------------------------------------------- reading mode --- */
+/* The normal blog view (js/blog/blog.js sets body.reading): an ordinary,
+   calm reading page. The landscape is hidden and stops drawing
+   (js/main.js), the panel fills the window on a solid background, and the
+   text sits in one centred column at a comfortable size and measure. */
+body.reading {
+  background: linear-gradient(180deg, #1d3029 0%, #142820 30%, #0f1f19 100%) fixed;
+}
+body.reading #scene,
+body.reading #fade,
+body.reading .hero,
+body.reading .menu-hint,
+body.reading .sound-control { visibility: hidden; opacity: 0; pointer-events: none; }
+body.reading .site-header {
+  background: rgba(15, 31, 25, 0.96);
+  border-bottom: 1px solid var(--glass-edge);
+  text-shadow: none;
+}
+body.reading .site-header::before { display: none; }
+body.reading .panel {
+  width: 100vw;
+  background: transparent;
+  border-left: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+}
+body.reading .panel-body {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+/* The close button sits at the column's right edge, not the window's. */
+body.reading .panel .close { right: max(clamp(1.2rem, 4vw, 3rem), calc(50% - 21rem)); }
+/* Text: a little larger, more leading, and full-strength colour. */
+body.reading .post-body { font-size: 1.125rem; }
+body.reading .post-body { line-height: 1.75; }
+body.reading .post-body p,
+body.reading .post-body li { color: var(--ink); }
+body.reading .post-body h2 { margin-top: 2.6rem; }
+@media (min-width: 52.01rem) {
+  /* The nav keeps its usual layout instead of lining up with a side panel. */
+  body.reading.panel-open .site-nav {
+    width: auto;
+    margin-right: 0;
+    justify-content: flex-end;
+    column-gap: clamp(0.9rem, 2.2vw, 1.9rem);
+  }
+}
+
 .panel-body h1 { margin: 0 0 1.2rem; font: 400 2.2rem/1.15 var(--serif); outline: none; }
 .panel-body h2 { margin: 2rem 0 0.4rem; font: 400 1.35rem/1.3 var(--serif); }
 .panel-body p, .panel-body li { color: var(--ink-soft); }
