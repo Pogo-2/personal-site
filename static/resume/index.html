@@ -46,6 +46,7 @@
     .job-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
     .job-head h3 { margin: 0; font-size: 11pt; }
     .dates { color: var(--soft); font-size: 9.5pt; white-space: nowrap; }
+    .about { font-style: normal; font-size: 9pt; }
     .role { margin: 0.05rem 0 0.15rem; font-style: italic; color: var(--soft); }
     ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
     li { margin: 0.08rem 0; }
@@ -83,8 +84,7 @@
   <h2>Professional experience</h2>
   <section class="job">
     <div class="job-head"><h3>Rocktop Technologies</h3><span class="dates">2024 – Present</span></div>
-    <p class="role">Software Engineer</p>
-    <!-- TODO(Ben): one line on what Rocktop does, e.g. "Rocktop builds … for …". -->
+    <p class="role">Software Engineer <span class="about">· Rocktop builds data, portfolio and risk software for the fixed-income market</span></p>
     <ul>
       <li>Built Python/FastAPI services and Next.js frontends that use LLMs to extract data points from documents, cutting manual review time to one-sixth.</li>
       <li>Designed and built an LLM gateway that puts OpenAI, Gemini and Anthropic behind one shared schema, with load balancing, API account rotation and automatic failover during provider outages.</li>
@@ -122,13 +122,12 @@
   <dl class="skills">
     <dt>Languages</dt><dd>Python, C#, SQL, TypeScript, Rust</dd>
     <dt>Backend</dt><dd>FastAPI, Django, ASP.NET Core, Celery, SQLAlchemy, Pydantic, REST API design</dd>
-    <dt>Data and infrastructure</dt><dd>PostgreSQL, SQL Server, Docker, Kubernetes, AWS, Azure, Terraform, GitHub Actions</dd>
+    <dt>Data and infrastructure</dt><dd>PostgreSQL, SQL Server, Docker, AWS, Azure, Terraform, GitHub Actions</dd>
     <dt>Practices</dt><dd>Test-driven development, domain-driven design, monitoring and alerting, retries and failover</dd>
   </dl>
 
   <h2>Professional development</h2>
   <p>MIT Applied Data Science Program: Leveraging AI for Effective Decision-Making</p>
-  <!-- TODO(Ben): add an Education section if you have a degree. -->
   </main>
 </body>
 <!--/email_off-->
